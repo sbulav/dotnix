@@ -12,7 +12,7 @@ in
     name = "HHDev Gateway";
     settings = {
       baseURL = "https://llmgtw.hhdev.ru/proxy/openai/";
-      apiKey = "{env:OPENAI_API_KEY}";
+      apiKey = "{env:HHDEV_API_KEY}";
       transport = "http";
     };
     # Routed IDs are GPT-6.2. Gateway Responses tool calls were last verified
@@ -34,7 +34,7 @@ in
       }
     ) models.anthropic;
     settings = {
-      apiKey = "{env:OPENAI_API_KEY}";
+      apiKey = "{env:HHDEV_API_KEY}";
       baseURL = "https://llmgtw.hhdev.ru/proxy/anthropic/v1";
     };
     headers = {
@@ -66,7 +66,7 @@ in
       };
     };
     settings = {
-      apiKey = "{env:OPENAI_API_KEY}";
+      apiKey = "{env:HHDEV_API_KEY}";
       baseURL = "https://llmgtw.hhdev.ru/proxy/deepseek";
     };
   };
@@ -76,7 +76,7 @@ in
     canonical = "google";
     package = "@opencode/ai/providers/google";
     settings = {
-      apiKey = "{env:OPENAI_API_KEY}";
+      apiKey = "{env:HHDEV_API_KEY}";
       baseURL = "https://llmgtw.hhdev.ru/proxy/google/v1beta";
     };
     models = {
@@ -114,7 +114,7 @@ in
     canonical = "xai";
     package = "@opencode/ai/providers/xai";
     settings = {
-      apiKey = "{env:OPENAI_API_KEY}";
+      apiKey = "{env:HHDEV_API_KEY}";
       baseURL = "https://llmgtw.hhdev.ru/proxy/xai";
     };
     models = {

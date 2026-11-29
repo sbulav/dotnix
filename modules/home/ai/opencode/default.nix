@@ -42,9 +42,12 @@ let
       )
     )
   );
+  readEnvKey = name: ''
+    ${pkgs.gnused}/bin/sed -n 's/^${name}=//p' "$__oc_creds" | ${pkgs.coreutils}/bin/tail -n 1
+  '';
   fillEnvKey = name: ''
     if [ -z "''${${name}:-}" ]; then
-      __oc_val=$(${pkgs.gnused}/bin/sed -n 's/^${name}=//p' "$__oc_creds" | ${pkgs.coreutils}/bin/tail -n 1)
+      __oc_val=$(${readEnvKey name})
       if [ -n "$__oc_val" ]; then
         export ${name}="$__oc_val"
       fi
@@ -53,18 +56,29 @@ let
   loadEnvKeys = ''
     __oc_creds=${lib.escapeShellArg credentialsFile}
     __oc_val=
+    __oc_hhdev_key=
     if [ -r "$__oc_creds" ]; then
+      __oc_hhdev_key=$(${readEnvKey "OPENAI_API_KEY"})
     ${lib.concatMapStrings fillEnvKey envKeyNames}fi
-    unset __oc_creds __oc_val
+
+    # The credentials file historically stores the HHDev token as OPENAI_API_KEY.
+    # Move that token out of the public provider's environment while preserving
+    # a separate OpenAI API key supplied by the caller.
+    if [ -z "''${HHDEV_API_KEY:-}" ] && [ -n "$__oc_hhdev_key" ]; then
+      export HHDEV_API_KEY="$__oc_hhdev_key"
+    fi
+    if [ -n "''${OPENAI_API_KEY:-}" ] &&
+      { [ "$OPENAI_API_KEY" = "$__oc_hhdev_key" ] || [ "$OPENAI_API_KEY" = "''${HHDEV_API_KEY:-}" ]; }; then
+      unset OPENAI_API_KEY
+    fi
+    unset __oc_creds __oc_val __oc_hhdev_key
   '';
 
   wrapperFlags =
-    # On Linux bake the proxy topology into the binary (same as the Claude
-    # wrapper): openai/* API traffic goes via fwdproxy, the LLM gateways
-    # (llmgtw.hhdev.ru, llm-gateway.pyn.ru) match NO_PROXY and go direct. --set
-    # overrides whatever env a parent process (e.g. a Claude session dispatching
-    # `opencode run` workers) passes down, so subagents always route correctly.
-    lib.optionals pkgs.stdenv.isLinux [
+    # Route OpenAI API traffic through fwdproxy and let internal gateways
+    # match NO_PROXY. Override inherited proxy variables so `opencode run`
+    # workers use the same routing as interactive sessions.
+    [
       "--set HTTPS_PROXY '${proxy.httpProxy}'"
       "--set HTTP_PROXY '${proxy.httpProxy}'"
       "--set NO_PROXY '${proxy.noProxy}'"
@@ -240,8 +254,6 @@ let
     username = "s.bulavintsev";
 
     "$schema" = configSchema;
-  }
-  // lib.optionalAttrs pkgs.stdenv.isLinux {
     shell = "${proxyFreeShell}";
   };
 
