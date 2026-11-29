@@ -122,6 +122,18 @@ in
           fi
         }
 
+        report_write_failure() {
+          # Retention cleanup can remove the JPEG even after conversion.
+          if [ ! -e "$jpgfile" ]; then
+            echo "Skipped JPEG removed during scan: $jpgfile"
+            skipped_vanished=$((skipped_vanished + 1))
+          else
+            echo "$1: $jpgfile" >&2
+            failed=$((failed + 1))
+          fi
+          discard
+        }
+
         publish_metrics() {
           local result=$1 metrics_tmp
           metrics_tmp="$(${pkgs.coreutils}/bin/mktemp ${textfileDirectory}/.ipcam-jpegfix.XXXXXX)" \
@@ -250,9 +262,7 @@ in
           if ! tmpfile="$(${pkgs.coreutils}/bin/mktemp \
             --tmpdir="$(${pkgs.coreutils}/bin/dirname -- "$jpgfile")" \
             '.ipcam-jpegfix.XXXXXX')"; then
-            echo "Failed to create staging file next to JPEG: $jpgfile" >&2
-            failed=$((failed + 1))
-            discard
+            report_write_failure "Failed to create staging file next to JPEG"
             continue
           fi
 
@@ -260,16 +270,12 @@ in
             || ! ${pkgs.coreutils}/bin/chmod --reference="$jpgfile" "$tmpfile" \
             || ! ${pkgs.coreutils}/bin/chown --reference="$jpgfile" "$tmpfile" \
             || ! ${pkgs.coreutils}/bin/touch --reference="$jpgfile" "$tmpfile"; then
-            echo "Failed to stage replacement JPEG: $jpgfile" >&2
-            failed=$((failed + 1))
-            discard
+            report_write_failure "Failed to stage replacement JPEG"
             continue
           fi
 
           if ! ${pkgs.coreutils}/bin/mv -f -- "$tmpfile" "$jpgfile"; then
-            echo "Failed to atomically replace JPEG: $jpgfile" >&2
-            failed=$((failed + 1))
-            discard
+            report_write_failure "Failed to atomically replace JPEG"
             continue
           fi
 
