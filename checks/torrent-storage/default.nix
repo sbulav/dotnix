@@ -10,7 +10,10 @@
   ...
 }:
 let
-  hostConfig = import ../../systems/x86_64-linux/zanoza { inherit lib pkgs; };
+  hostConfig = import ../../systems/x86_64-linux/zanoza {
+    inherit lib pkgs;
+    config = { };
+  };
   host = hostConfig.custom.containers;
   # Test the container modules' public settings, not their source text. Unrelated
   # host services are inert; the container config functions are evaluated below.

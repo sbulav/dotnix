@@ -2,6 +2,7 @@
 # your system.  Help is available in the configuration.nix(5) man page
 # and in the NixOS manual (accessible by running ‘nixos-help’).
 {
+  config,
   pkgs,
   lib,
   ...
@@ -381,6 +382,50 @@
   # runs on beez too but beez publishes it itself, so dashboards survive a
   # zanoza / work-site outage (grafana.sbulav.ru points at the home site).
   custom.containers.prometheus.remoteBackend = "http://${lib.custom.dns.hosts.beez}:9090";
+
+  containers.homepage =
+    let
+      prometheus = config.custom.containers.prometheus;
+      prometheusUrl = "https://${prometheus.host}";
+      grafanaUrl = "https://grafana.sbulav.ru";
+    in
+    lib.mkIf config.custom.containers.homepage.enable {
+      config.services.homepage-dashboard.services = lib.mkAfter [
+        {
+          Infrastructure = [
+            {
+              Grafana = {
+                icon = "grafana";
+                href = grafanaUrl;
+                siteMonitor = "${grafanaUrl}/api/health";
+              };
+            }
+          ]
+          ++ lib.optional (prometheus.remoteBackend != null || (prometheus.enable && prometheus.publishWeb)) {
+            Prometheus = {
+              icon = "prometheus";
+              href = prometheusUrl;
+              widget = {
+                type = "prometheus";
+                url = prometheusUrl;
+                fields = [
+                  "targets_up"
+                  "targets_down"
+                ];
+              };
+            };
+          }
+          ++ [
+            {
+              "sing-box (beez)" = {
+                icon = "mdi-lan-connect";
+                href = "https://sing-box-beez.sbulav.ru";
+              };
+            }
+          ];
+        }
+      ];
+    };
 
   environment.systemPackages = with pkgs; [
     nixd # LSP for nix
