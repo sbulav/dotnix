@@ -20,7 +20,7 @@ let
     animations {
         enabled = false
     }
-    exec-once = ${lib.getExe config.programs.regreet.package}; hyprctl dispatch exit
+    exec-once = ${lib.getExe config.services.displayManager.regreet.package}; hyprctl dispatch exit
   '';
 in
 {
@@ -39,7 +39,7 @@ in
       bibata-cursors
       papirus-icon-theme
     ];
-    programs.regreet = {
+    services.displayManager.regreet = {
       enable = true;
 
       cursorTheme.name = "Bibata-Modern-Classic";

@@ -119,9 +119,8 @@ in
         services.adguardhome = {
           enable = true;
           mutableSettings = false;
-          host = cfg.localAddress;
-          port = 3000;
           settings = {
+            http.address = "${cfg.localAddress}:3000";
             dns = {
               bind_hosts = [ "${cfg.localAddress}" ];
               port = 53;

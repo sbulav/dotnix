@@ -10,6 +10,7 @@
   pkg-config,
   cmake,
   openssl,
+  libgit2,
 }:
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "fj-ex";
@@ -27,7 +28,11 @@ rustPlatform.buildRustPackage (finalAttrs: {
     pkg-config
     cmake
   ];
-  buildInputs = [ openssl ];
+  # Nixpkgs sets LIBGIT2_NO_VENDOR, so libgit2-sys needs the system library.
+  buildInputs = [
+    libgit2
+    openssl
+  ];
 
   # The test suite drives real Forgejo and Gitea servers in Docker.
   doCheck = false;
