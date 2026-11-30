@@ -17,7 +17,7 @@ let
   # on startup whenever its directory is writable and swaps the binary in
   # place; the env switch only accepts `true` (`1` is ignored).
   agy = pkgs.writeShellScriptBin "agy" (
-    optionalString pkgs.stdenv.isLinux ''
+    optionalString pkgs.stdenv.hostPlatform.isLinux ''
       export HTTPS_PROXY='${proxy.httpProxy}' HTTP_PROXY='${proxy.httpProxy}'
       export NO_PROXY='${proxy.noProxy}'
     ''

@@ -86,7 +86,7 @@ assert hostConfig.containers.opencloud.config.users.groups.media.gid == 2000;
 assert builtins.elem "media"
   hostConfig.containers.opencloud.config.users.users.opencloud.extraGroups;
 runCommand "torrent-storage-test" { nativeBuildInputs = [ python3 ]; } (
-  lib.optionalString stdenv.isLinux ''
+  lib.optionalString stdenv.hostPlatform.isLinux ''
     python3 ${./test.py} ${lib.getExe qbittorrent-nox} ${lib.getExe rtorrent} \
       ${writeText "qbit-session.json" (builtins.toJSON qbit)} \
       ${writeText "completion.rc" flood.services.rtorrent.configText}

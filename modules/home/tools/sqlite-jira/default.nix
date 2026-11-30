@@ -20,7 +20,7 @@ in
       sqlite
     ];
 
-    home.file = lib.optionalAttrs pkgs.stdenv.isLinux {
+    home.file = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
       ".local/lib/libsqlite3.so".source = "${pkgs.sqlite.out}/lib/libsqlite3.so";
     };
   };

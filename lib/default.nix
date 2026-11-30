@@ -1,6 +1,6 @@
 {
   pkgs ? {
-    stdenv = {
+    stdenv.hostPlatform = {
       isDarwin = false;
       isLinux = true;
     };
@@ -35,8 +35,8 @@ let
   detectedDarwin = (builtins.match ".*-darwin" systemName) != null;
 
   # OS detection derived from pkgs (fallback to system name if pkgs lacks metadata)
-  isDarwin = (stdenv.isDarwin or false) || detectedDarwin;
-  isLinux = (stdenv.isLinux or false) || (!isDarwin);
+  isDarwin = (stdenv.hostPlatform.isDarwin or false) || detectedDarwin;
+  isLinux = (stdenv.hostPlatform.isLinux or false) || (!isDarwin);
 
   # Detect whether we're in a Home Manager context
   hasHomeCfg = config ? home && config.home ? homeDirectory;

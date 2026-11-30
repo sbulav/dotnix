@@ -95,7 +95,7 @@ in
     package = mkOption {
       type = types.package;
       readOnly = true;
-      default = if pkgs.stdenv.isLinux then wrapper else raw;
+      default = if pkgs.stdenv.hostPlatform.isLinux then wrapper else raw;
       description = "The herdr command every client should run (the stale-server wrapper on Linux).";
     };
     integrations =
@@ -117,7 +117,7 @@ in
 
     # Report, never stop: a server still on the previous build keeps working
     # through the wrapper and holds live panes, so upgrading it is the user's call.
-    home.activation.herdrStaleServer = mkIf pkgs.stdenv.isLinux (
+    home.activation.herdrStaleServer = mkIf pkgs.stdenv.hostPlatform.isLinux (
       config.lib.dag.entryAfter [ "linkGeneration" ] ''
         herdrStaleServer() {
           local sock name listing exe stop

@@ -10,7 +10,7 @@ let
   cfg = config.custom.security.gpg;
 
   pinentryBin =
-    if pkgs.stdenv.isDarwin then
+    if pkgs.stdenv.hostPlatform.isDarwin then
       "${pkgs.pinentry_mac}/Applications/pinentry-mac.app/Contents/MacOS/pinentry-mac"
     else
       "${pkgs.pinentry-gnome3}/bin/pinentry-gnome3";

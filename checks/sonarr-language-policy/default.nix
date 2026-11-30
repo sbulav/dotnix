@@ -8,10 +8,10 @@
 }:
 runCommand "sonarr-language-policy-test"
   {
-    nativeBuildInputs = [ python3 ] ++ lib.optionals stdenv.isLinux [ sonarr ];
+    nativeBuildInputs = [ python3 ] ++ lib.optionals stdenv.hostPlatform.isLinux [ sonarr ];
   }
   (
-    if stdenv.isLinux then
+    if stdenv.hostPlatform.isLinux then
       ''
         python3 ${./test.py} ${lib.getExe sonarr} \
           ${../../modules/nixos/containers/sonarr/apply-language-policy.py}

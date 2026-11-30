@@ -15,7 +15,7 @@ in
   };
 
   config = mkIf cfg.enable {
-    xdg.enable = lib.mkForce pkgs.stdenv.isLinux;
+    xdg.enable = lib.mkForce pkgs.stdenv.hostPlatform.isLinux;
 
     programs.k9s = {
       enable = true;

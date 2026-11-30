@@ -9,7 +9,7 @@ with lib;
 with lib.custom;
 let
   cfg = config.${namespace}.security.openconnect;
-  isLinux = pkgs.stdenv.isLinux;
+  isLinux = pkgs.stdenv.hostPlatform.isLinux;
 
   sudoBin = if isLinux then "/run/wrappers/bin/sudo" else "/usr/bin/sudo";
   psBin = if isLinux then "${pkgs.procps}/bin/ps" else "/bin/ps";

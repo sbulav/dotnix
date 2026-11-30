@@ -12,13 +12,13 @@ runCommand "arr-quality-policy-test"
     nativeBuildInputs = [
       python3
     ]
-    ++ lib.optionals stdenv.isLinux [
+    ++ lib.optionals stdenv.hostPlatform.isLinux [
       radarr
       sonarr
     ];
   }
   (
-    if stdenv.isLinux then
+    if stdenv.hostPlatform.isLinux then
       ''
         python3 ${./test.py} radarr ${lib.getExe radarr} \
           ${../../modules/nixos/containers/shared/apply-arr-quality-policy.py}

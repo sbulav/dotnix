@@ -24,7 +24,7 @@ let
   # Cross-platform desktop notification: notify-send on Linux, osascript on
   # macOS. Hooks call `${notifyBin}/bin/claude-notify "message"`.
   notifyBin = pkgs.writeShellScriptBin "claude-notify" (
-    if pkgs.stdenv.isDarwin then
+    if pkgs.stdenv.hostPlatform.isDarwin then
       ''
         /usr/bin/osascript -e "display notification \"$1\" with title \"Claude Code\""
       ''
@@ -271,7 +271,7 @@ let
     ];
     nativeBuildInputs = [ pkgs.makeWrapper ];
     postBuild =
-      if pkgs.stdenv.isLinux then
+      if pkgs.stdenv.hostPlatform.isLinux then
         ''
           wrapProgram $out/bin/claude \
             --set HTTPS_PROXY "${proxy.httpProxy}" \

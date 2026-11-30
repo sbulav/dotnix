@@ -60,12 +60,12 @@ let
   };
 
   # Linux-specific: Extract AppImage contents
-  appimageContents = pkgs.appimageTools.extractType2 {
+  appimageContents = pkgs.appimageTools.extract {
     inherit pname;
     inherit (linux) version src;
   };
 in
-if pkgs.stdenv.isLinux then
+if pkgs.stdenv.hostPlatform.isLinux then
   pkgs.appimageTools.wrapType2 {
     inherit pname meta desktopItem;
     inherit (linux) version src;

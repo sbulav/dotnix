@@ -10,7 +10,7 @@ let
   cfg = config.custom.apps.thunderbird;
   calendarEnabled = cfg.calendar.enable && config.custom.security.sops.enable;
   # The mirror is a systemd user timer, so it is Linux-only by construction.
-  mirrorEnabled = calendarEnabled && cfg.calendar.mirror.enable && pkgs.stdenv.isLinux;
+  mirrorEnabled = calendarEnabled && cfg.calendar.mirror.enable && pkgs.stdenv.hostPlatform.isLinux;
   mirrorDir = "${config.home.homeDirectory}/${cfg.calendar.mirror.path}";
   userJs = ".thunderbird/work/user.js";
   # What Thunderbird sends with compatMode.firefox on; verified accepted by OWA.

@@ -22,7 +22,7 @@ let
   cfg = config.custom.security.sops;
 
   # Auto-detect platform and profile
-  isDarwin = pkgs.stdenv.isDarwin;
+  isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
   isHome = config ? home;
 
   platform = if isDarwin then "darwin" else "linux";

@@ -114,6 +114,7 @@ in
 
     # Pointer cursor configuration
     home.pointerCursor = {
+      enable = true;
       name = cfg.cursorThemeName;
       package = pkgs.adwaita-icon-theme;
       size = cfg.cursorSize;

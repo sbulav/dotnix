@@ -47,7 +47,7 @@ in
 
     # The daemon reads the sync key at startup — wait for sops to place it.
     systemd.user.services.atuin-daemon =
-      lib.mkIf (pkgs.stdenv.isLinux && config.custom.security.sops.enable)
+      lib.mkIf (pkgs.stdenv.hostPlatform.isLinux && config.custom.security.sops.enable)
         {
           Unit = {
             After = [ "sops-nix.service" ];
