@@ -31,7 +31,6 @@ in
     # the log stays in journalctl -b.
     boot.loader.timeout = mkIf cfg.quiet (mkDefault 1);
     boot.consoleLogLevel = mkIf cfg.quiet (mkDefault 3);
-    boot.initrd.verbose = mkIf cfg.quiet (mkDefault false);
 
     # https://github.com/NixOS/nixpkgs/blob/c32c39d6f3b1fe6514598fa40ad2cf9ce22c3fb7/nixos/modules/system/boot/loader/systemd-boot/systemd-boot.nix#L66
     # boot.loader.systemd-boot.editor = false;

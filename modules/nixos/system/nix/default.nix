@@ -55,7 +55,10 @@ in
           builders-use-substitutes = true;
           connect-timeout = 5;
           download-attempts = 1;
-          experimental-features = "nix-command flakes";
+          experimental-features = [
+            "nix-command"
+            "flakes"
+          ];
           fallback = true;
           http-connections = 50;
           keep-going = true;
