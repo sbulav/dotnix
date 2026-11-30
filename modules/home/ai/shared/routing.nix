@@ -2,7 +2,7 @@
 # workload defaults, not benchmark scores or guarantees of gateway access.
 {
   policy = ''
-    ## Routing and effort (2026-11-21)
+    ## Routing and effort (2026-11-30)
 
     Choose by task risk, available tools, quota, and total time to a verified
     result. Subscription calls consume quota; self-hosted calls consume time.
@@ -36,13 +36,17 @@
       tasks before relying on it.
     - Existing alternatives: `hhdev-grok/grok-4.7`,
       `hhdev-google/gemini-3.8-flash`.
-      Trial reasoning/coding lane: `hhdev-google/gemini-4-argon`; keep Flash
-      for speed and verify representative tasks before promoting Argon.
-      `hhdev-google/gemini-4-carbon` and `hhdev-google/gemini-4-hydrogen`
-      are configured but untested.
+      `hhdev-google/gemini-4-hydrogen` (1M context, 65k output) passed
+      generation and a file-read tool call (2026-11-30, ~$0.02 per 12k-token
+      call); it is the metered Gemini lane for large input.
+      Trial reasoning/coding lane: `hhdev-google/gemini-4-argon`; verify
+      representative tasks before promoting it. `hhdev-google/gemini-4-carbon`
+      is configured but untested.
     - Antigravity (`agy`, subscription, not OpenCode): bare IDs such as
-      `gemini-3.8-flash-high`,
+      `gemini-4-hydrogen-high`, `gemini-3.8-flash-high`,
       `claude-opus-4-6-thinking`, `claude-sonnet-4-6`; list with `agy models`.
+      Effort is the ID suffix (Hydrogen: `-low` to `-xhigh`), or pass a base
+      ID with `--effort <level>`.
     - Gateway OpenAI fallback: `hhdev-openai/gpt-6.2-sol` or
       `hhdev-openai/gpt-6.2-astra`.
       Existing `openai/gpt-6.1-sol`, `openai/gpt-6-sol`, `openai/gpt-5.6-sol`,

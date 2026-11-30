@@ -3,7 +3,7 @@ let
 in
 {
   name = "delegate-review";
-  version = "2.2.0";
+  version = "2.3.0";
   description = "Review PRs with independent model lenses, verify findings, and produce a fix plan. Use for PR review, review batches, or a second opinion on correctness, specification, or security.";
   "argument-hint" = "[PR number(s), or open]";
   "user-invocable" = true;
@@ -67,7 +67,7 @@ in
 
     ${routing}
 
-    ## Review lanes (2026-11-21)
+    ## Review lanes (2026-11-30)
 
     Fill each reviewer slot from the cheapest tier that has a reachable lane
     in a family other than the author's; descend a tier when the upper one
@@ -77,8 +77,12 @@ in
     1. Free: `hhdev-glm5-fp8/zai-org/GLM-5.3-Flash` via OpenCode (Zhipu,
        262k deployed context, thinks by default). Default first reviewer for a diff
        that fits its window.
-    2. Subscription, via `agy`: `gemini-3.8-flash-high` for spec/architecture,
-       large diffs and a fast correctness pass;
+    2. Subscription, via `agy`: `gemini-4-hydrogen-high` is the default
+       reviewer for correctness, spec/architecture and large diffs; use
+       `-medium` for a fast pass and `-xhigh` for a risky diff (about twice
+       the time; it finds more edge cases). `gemini-3.8-flash-high` is the
+       fallback: on 2026-11-30 probes it matched Hydrogen's recall at 2-4x
+       the time and up to 3x the tokens.
        `claude-opus-4-6-thinking` / `claude-sonnet-4-6` add independence only
        for a non-Claude author. `gpt-oss-120b-medium` gathers evidence only.
     3. Cheap metered: `hhdev-anthropic/claude-haiku-5-5` for bounded,
@@ -102,17 +106,18 @@ in
     every shell command, ending the turn with an empty response. So give it
     a disposable detached worktree at the head SHA, and put the merge-base
     diff (`git diff base...head > .scratch/review-unique/diff.patch`) beside
-    the brief; the brief says to use file reading and search only. From the
+    the brief; the brief says to use file reading only. Headless agy has no
+    directory-listing or search tool, so the brief names every file to
+    read: the changed files plus their callers (`rg -l <symbol>`). From the
     worktree root (the agy workspace):
 
     ```bash
-    agy --model gemini-3.8-flash-high --output-format json \
+    agy --model gemini-4-hydrogen-high --output-format json \
       --print-timeout 900s \
       -p "Read .scratch/review-unique/brief.md and complete only the assigned review."
     ```
 
-    `-p` takes the prompt as its value, so it goes last. Effort is chosen by
-    the model ID suffix (`-high`, `-medium`, `-low`). A `status` other than
+    `-p` takes the prompt as its value, so it goes last. A `status` other than
     `SUCCESS`, an empty `response`, or a `denied_actions` entry is a failed
     review. Afterwards `git status` in that worktree must be clean apart
     from the scratch directory; then remove the worktree.
