@@ -39,7 +39,7 @@ local function limitRows(provider, now)
           color = color,
         }),
       }),
-      ui.progress({ progress = math.min(1, tonumber(limit.percent) or 0), height = 7, fill = color, track = "surface_variant", radius = 4 }),
+      ui.progress({ progress = math.min(1, tonumber(limit.percent) or 0), height = 7, fill = color, track = "surface_container", radius = 4 }),
       ui.label({
         text = usage.resetText(limit.resetsAtMs, now),
         fontSize = 11,
@@ -143,7 +143,7 @@ local function render()
         ui.label({ text = headline, fontSize = 12, fontWeight = "medium", flexGrow = 1, maxLines = 1 }),
         ui.label({ text = headlineMeta, fontSize = 11, fontFamily = MONO, color = headlineColor }),
       }),
-      ui.progress({ progress = headlineProgress, height = 4, fill = headlineColor, track = "surface_variant", radius = 2 }),
+      ui.progress({ progress = headlineProgress, height = 4, fill = headlineColor, track = "surface_container", radius = 2 }),
     }),
     ui.scroll({ flexGrow = 1, gap = 12 }, providers),
     ui.label({

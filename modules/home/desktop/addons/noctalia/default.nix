@@ -201,7 +201,7 @@ let
   # The group box itself: a hairline outline around a fully transparent fill
   # (bar.cpp applies capsule opacity to the fill only, border is drawn
   # independently) — the waybar `group/stats` and `group/network` boxes.
-  groupBorder = if wallpaperMode then "outline" else hex "separator";
+  groupBorder = if wallpaperMode then "outline_variant" else hex "separator";
 
   mkCapsuleGroup =
     id: foreground: members:
@@ -857,14 +857,14 @@ let
           # occupied/empty default is the secondary role — a bright pastel in
           # both palette modes, which turns nine persistent workspaces into a
           # row of loud pucks. Muted fills instead: readableColorForFill pairs
-          # a role fill with its on_* role, so surface_variant still yields a
-          # legible on_surface_variant number; empty badges are additionally
+          # a role fill with its on_* role, so surface_container still yields a
+          # legible on_surface number; empty badges are additionally
           # faded to 55% alpha by the widget itself. Theme mode mirrors
           # vu-neon waybar: cyan active, elevated (the old button.active
           # background) for occupied, overlay0 (the old empty text) for empty.
           focused_color = if wallpaperMode then "primary" else hex "cyan";
-          occupied_color = if wallpaperMode then "surface_variant" else hex "elevated";
-          empty_color = if wallpaperMode then "surface_variant" else hex "overlay0";
+          occupied_color = if wallpaperMode then "surface_container" else hex "elevated";
+          empty_color = if wallpaperMode then "surface_container" else hex "overlay0";
           hide_empty_workspaces = false;
           # Per-output bar: show only this monitor's workspaces, like waybar did.
           show_all_outputs = false;
