@@ -474,14 +474,14 @@ let
           $'  Focus Left\tMove focus left' \
           $'  Focus Right\tMove focus right' \
           $'  Focus Up\tMove focus up')" in
-          *"Close Active"*) hyprctl dispatch killactive ;;
-          *"Toggle Fullscreen"*) hyprctl dispatch fullscreen ;;
-          *"Toggle Floating"*) hyprctl dispatch togglefloating ;;
-          *"Toggle Pseudo-tile"*) hyprctl dispatch pseudo ;;
-          *"Toggle Split"*) hyprctl dispatch togglesplit ;;
-          *"Focus Left"*) hyprctl dispatch movefocus l ;;
-          *"Focus Right"*) hyprctl dispatch movefocus r ;;
-          *"Focus Up"*) hyprctl dispatch movefocus u ;;
+          *"Close Active"*) hyprctl dispatch 'hl.dsp.window.close()' ;;
+          *"Toggle Fullscreen"*) hyprctl dispatch 'hl.dsp.window.fullscreen({ action = "toggle" })' ;;
+          *"Toggle Floating"*) hyprctl dispatch 'hl.dsp.window.float({ action = "toggle" })' ;;
+          *"Toggle Pseudo-tile"*) hyprctl dispatch 'hl.dsp.window.pseudo({ action = "toggle" })' ;;
+          *"Toggle Split"*) hyprctl dispatch 'hl.dsp.layout("togglesplit")' ;;
+          *"Focus Left"*) hyprctl dispatch 'hl.dsp.focus({ direction = "l" })' ;;
+          *"Focus Right"*) hyprctl dispatch 'hl.dsp.focus({ direction = "r" })' ;;
+          *"Focus Up"*) hyprctl dispatch 'hl.dsp.focus({ direction = "u" })' ;;
           *) show_main ;;
         esac
       }

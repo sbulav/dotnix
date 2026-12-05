@@ -145,10 +145,10 @@ class Rtorrent:
         peer_port = port()
         self.config.write_text(
             f"directory.default.set = {root}/download\nsession.path.set = {root}/session\n"
-            f"scgi_local = {self.socket}\nnetwork.port_range.set = {peer_port}-{peer_port}\n"
+            f"scgi_local = {self.socket}\nnetwork.listen.port.range.set = {peer_port}-{peer_port}\n"
             "network.bind_address.set = 127.0.0.1\n"
             f"log.execute = {root}/execute.log\nlog.open_file = test,{root}/rtorrent.log\n"
-            "log.add_output = info,test\n"
+            "log.add_output = events,test\n"
             "dht.mode.set = disable\nprotocol.pex.set = no\ntrackers.use_udp.set = no\n"
             "pieces.hash.on_completion.set = no\n"
             + config_text.replace("/var/lib/torrents", str(root))

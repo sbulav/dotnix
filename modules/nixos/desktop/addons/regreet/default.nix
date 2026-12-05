@@ -12,15 +12,18 @@ let
   wallpaper = options.system.wallpaper.value;
   dbus-run-session = lib.getExe' pkgs.dbus "dbus-run-session";
   start-hyprland = lib.getExe' config.programs.hyprland.package "start-hyprland";
-  hyprland-conf = pkgs.writeText "greetd-hyprland.conf" ''
-    bind = SUPER SHIFT, E, killactive,
-    misc {
-        disable_hyprland_logo = true
-    }
-    animations {
-        enabled = false
-    }
-    exec-once = ${lib.getExe config.programs.regreet.package}; hyprctl dispatch exit
+  hyprctl = lib.getExe' config.programs.hyprland.package "hyprctl";
+  # Hyprland >= 0.57 parses --config as Lua regardless of extension.
+  hyprland-conf = pkgs.writeText "greetd-hyprland.lua" ''
+    hl.config({
+      misc = { disable_hyprland_logo = true, disable_splash_rendering = true },
+      animations = { enabled = false },
+      ecosystem = { no_update_news = true, no_donation_nag = true },
+    })
+    hl.bind("SUPER + SHIFT + E", hl.dsp.window.close())
+    hl.on("hyprland.start", function()
+      hl.exec_cmd("${lib.getExe config.services.displayManager.regreet.package}; ${hyprctl} dispatch 'hl.dsp.exit()'")
+    end)
   '';
 in
 {
@@ -39,7 +42,7 @@ in
       bibata-cursors
       papirus-icon-theme
     ];
-    programs.regreet = {
+    services.displayManager.regreet = {
       enable = true;
 
       cursorTheme.name = "Bibata-Modern-Classic";

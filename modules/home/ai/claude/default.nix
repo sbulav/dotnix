@@ -264,7 +264,9 @@ let
 
   # On Linux wrap claude with the corporate proxy; on Darwin omit it.
   claudeWithProxy = pkgs.symlinkJoin {
-    name = "claude-code";
+    # Keep the version visible: Home Manager picks its plugin layout from it.
+    pname = "claude-code";
+    inherit (pkgs.unstable.claude-code) version;
     paths = [
       pkgs.unstable.claude-code
       pkgs.sox

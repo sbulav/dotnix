@@ -59,24 +59,7 @@ in
     # replaying the shutdown if anything ever starts one: a failed condition
     # does not trigger OnSuccess= (also verified). wayland-wm-env@.service
     # needs no drop-in: its RefuseManualStop=yes already makes s-t-c skip it.
-    systemd.user.units = {
-      "wayland-session-bindpid@.service" = {
-        overrideStrategy = "asDropin";
-        text = ''
-          [Unit]
-          ConditionPathExists=/proc/%i
-
-          [Service]
-          X-RestartIfChanged=false
-        '';
-      };
-      "wayland-wm@.service" = {
-        overrideStrategy = "asDropin";
-        text = ''
-          [Service]
-          X-RestartIfChanged=false
-        '';
-      };
-    };
+    # 26.11 upstream sets restartIfChanged = false for the uwsm session units.
+    systemd.user.services."wayland-session-bindpid@".unitConfig.ConditionPathExists = "/proc/%i";
   };
 }
