@@ -14,7 +14,6 @@ return function(settings)
 			gaps_in = 0,
 			gaps_out = { top = 0, right = side, bottom = bottom, left = side },
 			no_border = true,
-			on_created_empty = "[workspace " .. workspace .. " silent] " .. settings.command,
 		})
 	end
 
@@ -58,6 +57,13 @@ return function(settings)
 
 	cover(0, 0)
 	refit()
+	-- Replaces the on_created_empty workspace rule deprecated in Hyprland 0.57.
+	-- The class window rule below routes the console here, so exec needs no rules.
+	hl.on("workspace.created", function(ws)
+		if ws and ws.is_empty and ws.addressable_name == workspace then
+			hl.exec_cmd(settings.command)
+		end
+	end)
 	hl.config({ decoration = { dim_special = 0.6 } })
 	hl.window_rule({ match = { class = "^org[.]dotnix[.]quake$" }, workspace = workspace .. " silent" })
 	hl.curve("quakeIn", { type = "bezier", points = { { 0.23, 1 }, { 0.32, 1 } } })
