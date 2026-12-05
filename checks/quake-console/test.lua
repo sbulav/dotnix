@@ -2,7 +2,7 @@
 -- starting a compositor or touching the user's active desktop.
 local rules, handlers, bindings = {}, {}, {}
 local active_monitor, console, windows
-local dispatched
+local dispatched, executed
 local known_events = {
 	["monitor.layout_changed"] = true,
 	["monitor.focused"] = true,
@@ -11,6 +11,7 @@ local known_events = {
 	["window.destroy"] = true,
 	["window.move_to_workspace"] = true,
 	["window.update_rules"] = true,
+	["workspace.created"] = true,
 }
 hl = {
 	workspace_rule = function(rule)
@@ -40,6 +41,10 @@ hl = {
 	dispatch = function(action)
 		dispatched = action
 	end,
+	exec_cmd = function(command, rules)
+		assert(rules == nil, "the class window rule routes the console")
+		executed = command
+	end,
 	dsp = {
 		workspace = {
 			toggle_special = function(name)
@@ -58,7 +63,15 @@ dofile(arg[1])({ command = "launch-console", toggle_bind = "toggle", move_bind =
 local function gaps()
 	return rules[#rules].gaps_out
 end
-assert(rules[1].on_created_empty == "[workspace special:quake silent] launch-console")
+for _, rule in ipairs(rules) do
+	assert(rule.on_created_empty == nil, "on_created_empty is deprecated since Hyprland 0.57")
+end
+handlers["workspace.created"]({ addressable_name = "special:quake", is_empty = false })
+handlers["workspace.created"]({ addressable_name = "special:other", is_empty = true })
+handlers["workspace.created"](nil)
+assert(executed == nil, "only an empty console workspace launches the console")
+handlers["workspace.created"]({ addressable_name = "special:quake", is_empty = true })
+assert(executed == "launch-console")
 assert(gaps().bottom == 0, "startup before outputs exist leaves a valid seed rule")
 assert(bindings.move.workspace == "special:quake" and not bindings.move.follow)
 
