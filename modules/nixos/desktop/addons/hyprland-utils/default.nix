@@ -39,6 +39,8 @@ in
       adwaita-qt
       adwaita-qt6
       adwaita-icon-theme
+      # GTK3 Adwaita-dark (gtk-3.0/settings.ini); regreet stopped installing it in 26.11.
+      gnome-themes-extra
       gnome-tweaks
     ];
 
