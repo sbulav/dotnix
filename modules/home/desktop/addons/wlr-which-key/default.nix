@@ -165,42 +165,42 @@ let
         {
           key = "q";
           desc = "Kill Active";
-          cmd = "hyprctl dispatch killactive";
+          cmd = "hyprctl dispatch 'hl.dsp.window.close()'";
         }
         {
           key = "f";
           desc = "Fullscreen";
-          cmd = "hyprctl dispatch fullscreen";
+          cmd = "hyprctl dispatch 'hl.dsp.window.fullscreen({ action = \"toggle\" })'";
         }
         {
           key = "v";
           desc = "Toggle Floating";
-          cmd = "hyprctl dispatch togglefloating";
+          cmd = "hyprctl dispatch 'hl.dsp.window.float({ action = \"toggle\" })'";
         }
         {
           key = "u";
           desc = "Pseudo-tile";
-          cmd = "hyprctl dispatch pseudo";
+          cmd = "hyprctl dispatch 'hl.dsp.window.pseudo({ action = \"toggle\" })'";
         }
         {
           key = "j";
           desc = "Toggle Split";
-          cmd = "hyprctl dispatch togglesplit";
+          cmd = "hyprctl dispatch 'hl.dsp.layout(\"togglesplit\")'";
         }
         {
           key = "h";
           desc = "Focus Left";
-          cmd = "hyprctl dispatch movefocus l";
+          cmd = "hyprctl dispatch 'hl.dsp.focus({ direction = \"l\" })'";
         }
         {
           key = "l";
           desc = "Focus Right";
-          cmd = "hyprctl dispatch movefocus r";
+          cmd = "hyprctl dispatch 'hl.dsp.focus({ direction = \"r\" })'";
         }
         {
           key = "k";
           desc = "Focus Up";
-          cmd = "hyprctl dispatch movefocus u";
+          cmd = "hyprctl dispatch 'hl.dsp.focus({ direction = \"u\" })'";
         }
       ];
     }

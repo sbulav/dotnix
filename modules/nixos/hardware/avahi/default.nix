@@ -33,8 +33,6 @@ in
           '';
       };
 
-      hostName = config.system.name;
-
       # resolve .local domains
       nssmdns4 = true;
       nssmdns6 = true;
@@ -42,13 +40,16 @@ in
       # pass avahi port(s) to the firewall
       openFirewall = true;
 
-      publish = {
-        enable = true;
-        addresses = true;
-        domain = true;
-        hinfo = true;
-        userServices = true;
-        workstation = true;
+      settings = {
+        server.host-name = config.system.name;
+        publish = {
+          disable-publishing = false;
+          disable-user-service-publishing = false;
+          publish-addresses = true;
+          publish-domain = true;
+          publish-hinfo = true;
+          publish-workstation = true;
+        };
       };
     };
   };

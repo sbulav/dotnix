@@ -18,11 +18,11 @@ in
   };
 
   config = mkIf cfg.enable {
-    services.journald.extraConfig = ''
-      SystemMaxUse=${cfg.systemMaxUse}
-      SystemMaxFileSize=${cfg.systemMaxFileSize}
-      RuntimeMaxUse=${cfg.runtimeMaxUse}
-      MaxRetentionSec=${cfg.maxRetentionSec}
-    '';
+    services.journald.settings.Journal = {
+      SystemMaxUse = cfg.systemMaxUse;
+      SystemMaxFileSize = cfg.systemMaxFileSize;
+      RuntimeMaxUse = cfg.runtimeMaxUse;
+      MaxRetentionSec = cfg.maxRetentionSec;
+    };
   };
 }
