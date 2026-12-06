@@ -7,10 +7,6 @@
 
     unstable.url = "github:nixos/nixpkgs/nixos-unstable";
 
-    # Jellyfin 10.11 only: 26.11 ships Jellyfin 12, whose .NET 10 plugin ABI
-    # has no jellyfin-plugin-sso release yet. Drop once SSO supports 12.
-    nixpkgs-2605.url = "github:nixos/nixpkgs/nixos-26.05";
-
     snowfall-lib = {
       # Maintained Snowfall fork with current Nix compatibility fixes and
       # correct namespace/Home Manager argument propagation.
