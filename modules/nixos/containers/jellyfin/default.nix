@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  inputs,
   namespace,
   ...
 }:
@@ -10,6 +11,10 @@ with lib.custom;
 let
   householdDnsSettings = lib.custom.dns.resolvedSettings;
   cfg = config.${namespace}.containers.jellyfin;
+  # Jellyfin 12 (26.11) only loads plugins rebuilt for .NET 10, and
+  # jellyfin-plugin-sso (Authelia login) has no such release yet. Its first
+  # start also rewrites the database irreversibly, so stay on 10.11 for now.
+  jellyfinPackage = inputs.nixpkgs-2605.legacyPackages.${pkgs.stdenv.hostPlatform.system}.jellyfin;
 in
 {
   options.${namespace}.containers.jellyfin = with types; {
@@ -302,6 +307,7 @@ in
 
           services.jellyfin = {
             enable = true;
+            package = jellyfinPackage;
             # The container is ephemeral (tmpfs root): keep the image cache
             # and the transcode dir on the persistent bind mount instead.
             cacheDir = "/var/lib/jellyfin/cache";
