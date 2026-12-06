@@ -121,6 +121,29 @@ in
   # Once dropped, only a full power-off (not a warm reboot) brings the drive back.
   boot.kernelParams = [ "nvme_core.default_ps_max_latency_us=15000" ];
 
+  # Omarchy 4.6 reclaim policy for 64 GiB desktops: a small, fast zram
+  # (min(RAM/2, 8 GiB), lzo-rle) and swappiness 1, so clean page cache goes
+  # before live desktop pages. A full-RAM zstd zram can pin over half of
+  # memory in compressed pools and stall in direct reclaim.
+  zramSwap = {
+    algorithm = "lzo-rle";
+    memoryPercent = 50;
+    memoryMax = 8 * 1024 * 1024 * 1024;
+  };
+  boot.kernel.sysctl = {
+    "vm.swappiness" = 1;
+    "vm.vfs_cache_pressure" = 100;
+  };
+  # With only 8 GiB of zram, a fast burst in a browser or build can fill it
+  # before oomd reacts. Cap app-graphical.slice at MemTotal (63843 MiB) minus
+  # 11 GiB (8 GiB zram + ~3 GiB for session, system and kernel), so the burst
+  # hits a cgroup OOM instead (Omarchy omarchy-apply-high-memory).
+  systemd.user.slices.app-graphical.sliceConfig.MemoryMax = "52579M";
+
+  # Activate home-manager at login instead of in a boot oneshot that held
+  # systemd-user-sessions (and so greetd) back by 3.6 s.
+  home-manager.startAsUserService = true;
+
   # The same spare drive. nofail plus a short device timeout means a hung or
   # missing drive never blocks boot (it skips the mount instead of waiting 90 s).
   # Keep only expendable data here until it has a week of drop-free boots.
