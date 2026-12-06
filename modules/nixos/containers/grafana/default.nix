@@ -144,11 +144,16 @@ in
           };
         };
 
-        config = _: {
+        config = { pkgs, ... }: {
           # nixpkgs reserves gid 196 for grafana but leaves the group dynamic.
           users.groups.grafana.gid = 196;
           services.grafana = {
             enable = true;
+            # Alert evaluation must not depend on the plugin catalog at startup.
+            declarativePlugins = [
+              pkgs.grafanaPlugins.prometheus
+            ]
+            ++ optional config.${namespace}.containers.loki.enable pkgs.grafanaPlugins.loki;
             settings = {
               server = {
                 protocol = "http";

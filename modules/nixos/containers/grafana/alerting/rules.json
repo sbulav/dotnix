@@ -7,7 +7,7 @@
       {
         "refId": "A",
         "relativeTimeRange": {
-          "from": 21600,
+          "from": 600,
           "to": 0
         },
         "datasourceUid": "prometheus",
@@ -18,13 +18,13 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum(smartctl_device{job=\"smartctl\",host=\"zanoza\"})",
+          "expr": "(count by(host) (smartctl_device{job=\"smartctl\",host=~\"beez|zanoza\"}) or on(host) (0 * max by(host) (up{job=\"smartctl\",host=~\"beez|zanoza\"} == 1))) - on(host) (max by(host) (up{job=\"smartctl\",host=\"beez\"} == 1) or 5 * max by(host) (up{job=\"smartctl\",host=\"zanoza\"} == 1))",
           "format": "time_series",
-          "instant": false,
+          "instant": true,
           "interval": "",
           "intervalMs": 15000,
           "maxDataPoints": 43200,
-          "range": true,
+          "range": false,
           "refId": "A"
         }
       },
@@ -81,7 +81,7 @@
             {
               "evaluator": {
                 "params": [
-                  5
+                  0
                 ],
                 "type": "lt"
               },
@@ -401,7 +401,7 @@
         "model": {
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "sum by(host, device) (smartctl_device_temperature{job=\"smartctl\",host=~\"beez|zanoza\"})",
+          "expr": "max by(host, device) (smartctl_device_temperature{job=\"smartctl\",host=~\"beez|zanoza\",temperature_type=\"current\"})",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "instant": true,
@@ -1125,7 +1125,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "node_hwmon_temp_celsius{job=\"node\",host=~\"beez|zanoza\"} * on(host, chip) group_left(chip_name) node_hwmon_chip_names{job=\"node\",host=~\"beez|zanoza\"}",
+          "expr": "node_hwmon_temp_celsius{job=\"node\",host=~\"beez|zanoza\"}",
           "format": "time_series",
           "interval": "",
           "intervalFactor": 1,
