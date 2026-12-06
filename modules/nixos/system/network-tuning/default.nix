@@ -43,6 +43,9 @@ in
       "net.ipv4.tcp_fastopen" = 3;
       "net.ipv4.tcp_mtu_probing" = mkDefault 1;
       "net.ipv4.tcp_slow_start_after_idle" = 0;
+      # Cap unsent data queued per TCP socket at 128 KiB so multiplexed
+      # streams (HTTP/2, SSH) don't build local bufferbloat (Omarchy 4.6).
+      "net.ipv4.tcp_notsent_lowat" = 131072;
       "net.core.rmem_max" = 16777216;
       "net.core.wmem_max" = 16777216;
       "net.ipv4.tcp_rmem" = "4096 1048576 16777216";
