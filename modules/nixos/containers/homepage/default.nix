@@ -386,6 +386,10 @@ in
                   type = "jellyfin";
                   key = "{{HOMEPAGE_VAR_JELLYFIN_API_KEY}}";
                   url = "http://${ctr.jellyfin.localAddress}:8096";
+                  # Jellyfin 12 dropped the /emby route prefix and the api_key
+                  # query / X-Emby-Token auth; version 2 calls the bare routes
+                  # with an "Authorization: MediaBrowser Token=" header.
+                  version = 2;
                   fields = [
                     "movies"
                     "series"
