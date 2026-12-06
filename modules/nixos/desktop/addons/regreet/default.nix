@@ -13,6 +13,10 @@ let
   dbus-run-session = lib.getExe' pkgs.dbus "dbus-run-session";
   start-hyprland = lib.getExe' config.programs.hyprland.package "start-hyprland";
   hyprctl = lib.getExe' config.programs.hyprland.package "hyprctl";
+  # regreet (GTK4) segfaulted in libnvidia-glcore under the default Vulkan
+  # renderer on mz, restarting the greeter about every 60 s. Set it on the
+  # command itself so it applies whatever environment the greeter inherits.
+  regreet-env = optionalString config.hardware.gpu.nvidia.enable "GSK_RENDERER=gl ";
   # Hyprland >= 0.57 parses --config as Lua regardless of extension.
   hyprland-conf = pkgs.writeText "greetd-hyprland.lua" ''
     hl.config({
@@ -22,7 +26,7 @@ let
     })
     hl.bind("SUPER + SHIFT + E", hl.dsp.window.close())
     hl.on("hyprland.start", function()
-      hl.exec_cmd("${lib.getExe config.services.displayManager.regreet.package}; ${hyprctl} dispatch 'hl.dsp.exit()'")
+      hl.exec_cmd("${regreet-env}${lib.getExe config.services.displayManager.regreet.package}; ${hyprctl} dispatch 'hl.dsp.exit()'")
     end)
   '';
 in
