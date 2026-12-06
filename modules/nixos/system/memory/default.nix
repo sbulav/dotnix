@@ -27,7 +27,9 @@ in
       };
 
       # zram swap is cheap to use, so reclaim aggressively into it and keep
-      # the page cache (Omarchy 99-omarchy-sysctl.conf, pop-os/zram tuning).
+      # the page cache (pop-os/zram tuning). Omarchy 4.6 moved the other way
+      # on big-RAM desktops (8 GiB lzo-rle, swappiness 1); hosts that follow
+      # it override these defaults.
       boot.kernel.sysctl = {
         "vm.swappiness" = mkDefault 150;
         # One page per swap-in: zram has no seek cost, so read-ahead is waste.
@@ -54,8 +56,8 @@ in
         enableSystemSlice = mkDefault false;
         enableUserSlices = mkDefault false;
         settings.OOM = {
-          DefaultMemoryPressureDurationSec = "20s";
-          SwapUsedLimit = "90%";
+          DefaultMemoryPressureDurationSec = mkDefault "20s";
+          SwapUsedLimit = mkDefault "90%";
         };
       };
       # oomd reads swap state; make sure zram/swap devices exist first.
