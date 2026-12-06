@@ -12,6 +12,11 @@ with lib.custom;
     };
 
     ai = {
+      # Vendor installer puts agy in ~/.local/bin and self-updates it there.
+      antigravity = {
+        enable = true;
+        binary = "${config.home.homeDirectory}/.local/bin/agy";
+      };
       claude = enabled;
       codex = enabled;
       mcp-k8s-go = enabled;
