@@ -21,6 +21,9 @@ in
       systemPackages = with pkgs; [ steamtinkerlaunch ];
     };
 
+    # /dev/ntsync: kernel NT sync primitives for Wine/Proton (Omarchy 4.6).
+    boot.kernelModules = [ "ntsync" ];
+
     hardware.steam-hardware.enable = true;
     programs.gamemode.enable = true; # for performance mode
     programs.steam = {
