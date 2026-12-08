@@ -103,6 +103,12 @@
     in
     lib.mkFlake {
       inherit inputs;
+      # nixpkgs 26.11 throws on x86_64-darwin; flake-utils defaults include it.
+      supportedSystems = [
+        "x86_64-linux"
+        "aarch64-linux"
+        "aarch64-darwin"
+      ];
       src = ./.;
 
       channels-config = {
