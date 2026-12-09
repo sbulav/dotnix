@@ -631,11 +631,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1787056921,
-        "narHash": "sha256-5Vo7XiB8jhTi4EAtrWZ4r3ICkHIipOOApZx2L/PscUo=",
+        "lastModified": 1796640637,
+        "narHash": "sha256-50TdQOa5pb/BZL2iHiv5IuYxaz5LKfey1quQHz45o6k=",
         "owner": "sbulav",
         "repo": "woomer",
-        "rev": "4a73a8571bb4c1d6595e0964af65fefe3268cf66",
+        "rev": "0af2bcf8955e2c12f0b40d0475c7ba8803d2bc69",
         "type": "github"
       },
       "original": {

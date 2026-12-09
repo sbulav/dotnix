@@ -334,11 +334,42 @@ in
             {
               preStart =
                 let
+                  # Upstream 9p4/jellyfin-plugin-sso is archived and has no
+                  # .NET 10 build; MaxRink's fork keeps its GUID and config
+                  # schema and targets Jellyfin 12.
                   sso-authentication-plugin = pkgs.fetchzip {
                     stripRoot = false;
-                    url = "https://github.com/9p4/jellyfin-plugin-sso/releases/download/v4.0.0.3/sso-authentication_4.0.0.3.zip";
-                    hash = "sha256-Jkuc+Ua7934iSutf/zTY1phTxaltUkfiujOkCi7BW8w=";
+                    url = "https://github.com/MaxRink/jellyfin-plugin-sso/releases/download/v6.4.0.0/sso-auth_6.4.0.0.zip";
+                    hash = "sha256-2RmsHatpx7SGfkU9p+iMpGe1zceF3BZ541IgX0yiQ3M=";
                   };
+                  # Jellyfin 12 build of the КиноПоиск metadata provider. Same
+                  # GUID and assembly as the old LinFor/skrashevich plugin, so
+                  # Jellyfin.Plugin.Kinopoisk.xml carries over.
+                  kinopoisk-plugin = pkgs.fetchzip {
+                    stripRoot = false;
+                    url = "https://github.com/bibibi-Matrix/jellyfin-plugin-kinopoisk/releases/download/v12.1.0.1/jellyfin-plugin-kinopoisk_12.1.0.1.zip";
+                    hash = "sha256-mEEFxesGS7mEYJ3YrgOtar2iFUyiZu0gF8mF6pZUpmc=";
+                  };
+                  # The release zip has no meta.json; without one Jellyfin
+                  # synthesizes a manifest with no name or ABI. autoUpdate is
+                  # off because Nix owns the plugin version.
+                  kinopoiskManifest = pkgs.writeText "kinopoisk-meta.json" (
+                    builtins.toJSON {
+                      category = "Metadata";
+                      guid = "33e6d249-648f-44cd-a9ce-497be06c08df";
+                      name = "КиноПоиск";
+                      overview = "Информация о фильмах и сериалах с КиноПоиска";
+                      description = "Загружает рейтинги, описания, актёров, трейлеры и т.д. с сайта КиноПоиск.";
+                      owner = "bibibi-Matrix";
+                      version = "12.1.0.1";
+                      targetAbi = "12.1.0.0";
+                      timestamp = "2026-11-20T16:46:09Z";
+                      changelog = "";
+                      status = "Active";
+                      autoUpdate = false;
+                      assemblies = [ ];
+                    }
+                  );
                   ssoConfig = pkgs.writeTextFile {
                     name = "SSO-Auth.xml";
                     text = ''
@@ -354,7 +385,8 @@ in
                               <PluginConfiguration>
                                 <OidEndpoint>https://${config.${namespace}.containers.authelia.host}</OidEndpoint>
                                 <OidClientId>jellyfin</OidClientId>
-                                <OidSecret>CLIENT_SECRET_REPLACE</OidSecret>
+                                <OidSecret></OidSecret>
+                                <OidSecretFile>${config.sops.secrets."jellyfin/oidc_client_secret".path}</OidSecretFile>
                                 <Enabled>true</Enabled>
                                 <EnableAuthorization>true</EnableAuthorization>
                                 <EnableAllFolders>true</EnableAllFolders>
@@ -383,6 +415,7 @@ in
                                 <DisablePushedAuthorization>true</DisablePushedAuthorization>
                                 <DoNotValidateEndpoints>false</DoNotValidateEndpoints>
                                 <DoNotValidateIssuerName>false</DoNotValidateIssuerName>
+                                <LogoutUrl>https://${config.${namespace}.containers.authelia.host}/logout</LogoutUrl>
                               </PluginConfiguration>
                             </value>
                           </item>
@@ -407,7 +440,8 @@ in
                         color: inherit !important;
                       }
 
-                      .disclaimerContainer {
+                      .disclaimerContainer,
+                      .loginDisclaimerContainer {
                         display: block;
                       }</CustomCss>
                         <SplashscreenEnabled>true</SplashscreenEnabled>
@@ -417,10 +451,9 @@ in
                   };
                 in
                 ''
-                  # Setting up SSO integration
+                  # Setting up SSO integration (the plugin reads OidSecretFile)
                   mkdir -p /var/lib/jellyfin/plugins/configurations
-                  CLIENT_SECRET="$(cat ${config.sops.secrets."jellyfin/oidc_client_secret".path})"
-                  sed "s/CLIENT_SECRET_REPLACE/$CLIENT_SECRET/" ${ssoConfig} > /var/lib/jellyfin/plugins/configurations/SSO-Auth.xml
+                  cat ${ssoConfig} > /var/lib/jellyfin/plugins/configurations/SSO-Auth.xml
                   cat ${brandingConfig} > /var/lib/jellyfin/config/branding.xml
 
                   # Cap scan parallelism (Dashboard edits last until restart)
@@ -434,6 +467,14 @@ in
                   mkdir -p /var/lib/jellyfin/plugins/sso-authentication-plugin
                   cp ${sso-authentication-plugin}/* /var/lib/jellyfin/plugins/sso-authentication-plugin/
                   chmod -R 770 /var/lib/jellyfin/plugins/sso-authentication-plugin
+
+                  # Setting up КиноПоиск plugin; drop the 10.10 build Jellyfin
+                  # installed from its catalog, which 12 refuses to load.
+                  rm -rf /var/lib/jellyfin/plugins/КиноПоиск_* /var/lib/jellyfin/plugins/kinopoisk
+                  mkdir -p /var/lib/jellyfin/plugins/kinopoisk
+                  cp ${kinopoisk-plugin}/* /var/lib/jellyfin/plugins/kinopoisk/
+                  cp ${kinopoiskManifest} /var/lib/jellyfin/plugins/kinopoisk/meta.json
+                  chmod -R 770 /var/lib/jellyfin/plugins/kinopoisk
                 '';
             }
           ];

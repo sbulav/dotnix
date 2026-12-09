@@ -37,8 +37,10 @@
 # filmixUrl follows filmix's current mirror (filmix.tech went dark on
 # 2026-11-11; the others redirect to filmix.gg). filmixProxy routes the
 # bridge's filmix traffic through sing-box: filmix.gg is behind
-# Cloudflare, which this uplink cannot reach directly. Tracker swarm
-# scrapes always go direct.
+# Cloudflare, which this uplink cannot reach directly. Some exits' egress
+# IPs get a Cloudflare managed challenge (a 403 on every request); list
+# filmix's domain in sing-box's cleanExit to keep it off those exits.
+# Tracker swarm scrapes always go direct.
 # One-time UI step: Indexers → Add → Generic Torznab,
 # URL http://127.0.0.1:9117, API path /api, no API key.
 {

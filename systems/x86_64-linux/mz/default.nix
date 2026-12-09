@@ -121,6 +121,39 @@ in
   # Once dropped, only a full power-off (not a warm reboot) brings the drive back.
   boot.kernelParams = [ "nvme_core.default_ps_max_latency_us=15000" ];
 
+  # snd-usb-audio sets a sample rate on every altsetting while probing, and
+  # both USB audio devices are slow to accept one: the AKG C44 takes ~414 ms
+  # for each of its 10, and the MSI onboard card takes 35-150 ms for each of 74.
+  # That held systemd-modules-load (and nvidia behind it) for ~10 s at boot.
+  # skip_iface_setup skips the probe-time setup; the rate is set anyway when a
+  # stream opens. Measured on 6.18.66: AKG 4.8 s -> 0.35 s, MSI 5.2 s -> 0.98 s.
+  boot.extraModprobeConfig = ''
+    options snd-usb-audio quirk_flags=0ecb:1f58:skip_iface_setup;0db0:cd0e:skip_iface_setup
+  '';
+
+  # Omarchy 4.6 reclaim policy for 64 GiB desktops: a small, fast zram
+  # (min(RAM/2, 8 GiB), lzo-rle) and swappiness 1, so clean page cache goes
+  # before live desktop pages. A full-RAM zstd zram can pin over half of
+  # memory in compressed pools and stall in direct reclaim.
+  zramSwap = {
+    algorithm = "lzo-rle";
+    memoryPercent = 50;
+    memoryMax = 8 * 1024 * 1024 * 1024;
+  };
+  boot.kernel.sysctl = {
+    "vm.swappiness" = 1;
+    "vm.vfs_cache_pressure" = 100;
+  };
+  # With only 8 GiB of zram, a fast burst in a browser or build can fill it
+  # before oomd reacts. Cap app-graphical.slice at MemTotal (63843 MiB) minus
+  # 11 GiB (8 GiB zram + ~3 GiB for session, system and kernel), so the burst
+  # hits a cgroup OOM instead (Omarchy omarchy-apply-high-memory).
+  systemd.user.slices.app-graphical.sliceConfig.MemoryMax = "52579M";
+
+  # Activate home-manager at login instead of in a boot oneshot that held
+  # systemd-user-sessions (and so greetd) back by 3.6 s.
+  home-manager.startAsUserService = true;
+
   # The same spare drive. nofail plus a short device timeout means a hung or
   # missing drive never blocks boot (it skips the mount instead of waiting 90 s).
   # Keep only expendable data here until it has a week of drop-free boots.

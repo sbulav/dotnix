@@ -38,6 +38,11 @@ in
       GBM_BACKEND = "nvidia-drm";
       __GLX_VENDOR_LIBRARY_NAME = "nvidia";
       NVD_BACKEND = "direct";
+      # GTK 4.16+ defaults to the Vulkan renderer, which crashes or renders
+      # blank GTK4 windows on NVIDIA; the GL renderer avoids it (Omarchy 4.6).
+      GSK_RENDERER = "gl";
+      # Raise the NVIDIA shader disk cache from 1 GiB to 4 GiB.
+      __GL_SHADER_DISK_CACHE_SIZE = "4294967296";
     };
 
     environment.systemPackages = with pkgs; [

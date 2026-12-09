@@ -319,7 +319,10 @@ let
   # uses for its rendered config.json.
   outboundsInstall = pkgs.writeShellApplication {
     name = "sing-box-outbounds-install";
-    runtimeInputs = [ pkgs.coreutils ];
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.jq
+    ];
     text = ''
       src=$1
       dst=$2
@@ -328,7 +331,35 @@ let
              "has not published any yet (check its journal)" >&2
         exit 1
       fi
-      cp "$src" "$dst.tmp"
+    ''
+    # The "clean" group (see cfg.cleanExit) is added here rather than by
+    # the subscription generator: the route rule that names it ships in
+    # the same config render, so a deploy can never start a config that
+    # references a group the last published exits file lacks.
+    + (
+      if cfg.cleanExit.domains != [ ] then
+        ''
+          jq --argjson exclude ${escapeShellArg (builtins.toJSON cfg.cleanExit.excludeExits)} \
+             --arg interval ${escapeShellArg cfg.urltest.interval} \
+             --argjson tolerance ${toString cfg.urltest.tolerance} '
+            [.outbounds[] | select(.type != "urltest" and .type != "selector") | .tag] as $all
+            | ($all - $exclude) as $keep
+            | .outbounds += [{
+                type: "urltest",
+                tag: "clean",
+                outbounds: (if $keep == [] then $all else $keep end),
+                url: "https://www.gstatic.com/generate_204",
+                interval: $interval,
+                tolerance: $tolerance
+              }]
+          ' "$src" > "$dst.tmp"
+        ''
+      else
+        ''
+          cp "$src" "$dst.tmp"
+        ''
+    )
+    + ''
       chown --reference="$(dirname "$dst")" "$dst.tmp"
       chmod 0600 "$dst.tmp"
       mv -f "$dst.tmp" "$dst"
@@ -472,6 +503,20 @@ in
             "play.google.com"
           ]
           "Domain suffixes from the transparent inbound that go to the exit; everything else sniffed there goes direct. Measured as DPI-blocked from beez on 2026-10-16";
+    };
+
+    # Some exits' egress IPs draw a Cloudflare managed challenge ("Just a
+    # moment...", cf-mitigated: challenge) that no non-browser client can
+    # pass, and urltest happily picks such an exit when it is the fastest.
+    # Domains listed here (main inbound only) go through a "clean" urltest
+    # group that leaves those exits out.
+    cleanExit = {
+      domains =
+        mkOpt (listOf str) [ ]
+          "Domain suffixes from the main inbound routed through the \"clean\" urltest group instead of the exit selector";
+      excludeExits =
+        mkOpt (listOf str) [ ]
+          "Exit tags (as generated from the subscription, e.g. AliceVPN-DE-vless) left out of the clean group; if this would leave none, all exits are used";
     };
 
     # urltest churn: every switch of the carrying exit changes the egress
@@ -813,6 +858,14 @@ in
                   inbound = [ "transparent" ];
                   outbound = "direct";
                 }
+              ]
+              # Only the main inbound reaches this point (the transparent
+              # chain ended above).
+              ++ optional (cfg.cleanExit.domains != [ ]) {
+                domain_suffix = cfg.cleanExit.domains;
+                outbound = "clean";
+              }
+              ++ [
                 # xray's old IPIfNonMatch equivalent: resolve what the
                 # domain rules didn't catch (socks5h clients send names)
                 # so the IP rules below still see RU-hosted hosts on

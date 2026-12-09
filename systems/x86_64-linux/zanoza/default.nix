@@ -252,6 +252,13 @@
       # api.telegram.org is blocked directly; deliver through sing-box
       # itself (when the refresh fails the proxy still runs on the old exits).
       notify.telegram.proxyUrl = "socks5h://172.16.64.108:20170";
+      # The DE exit egresses from Hetzner (91.98.110.167), which filmix.gg's
+      # Cloudflare answers with a managed challenge since 2026-12-04; FI, NL
+      # and LU pass. Keeps the filmix-torznab bridge off that exit.
+      cleanExit = {
+        domains = [ "filmix.gg" ];
+        excludeExits = [ "AliceVPN-DE-vless" ];
+      };
       hostAddress = "172.16.64.10";
       localAddress = "172.16.64.108";
     };
