@@ -250,8 +250,11 @@ let
     env = {
       CLAUDE_CODE_ENABLE_TELEMETRY = "0";
       CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS = "1";
-      CLAUDE_CODE_DISABLE_1M_CONTEXT = "1";
-      CLAUDE_CODE_AUTO_COMPACT_WINDOW = "200000";
+      # Fixed overhead (system prompt, tools, MCP, skills) is ~105K per
+      # request, so a 200K window left ~33K after each compact and Fable
+      # thrashed. CLAUDE_CODE_DISABLE_1M_CONTEXT must stay unset: it holds
+      # 1M-native models at 200K whatever this says.
+      CLAUDE_CODE_AUTO_COMPACT_WINDOW = "350000";
       # The built-in ship-local skill (alias /ship) cannot be shadowed in
       # interactive sessions and drops the custom /ship skill. This also
       # removes the built-in /steward.
