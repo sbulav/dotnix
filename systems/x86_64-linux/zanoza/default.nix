@@ -196,6 +196,9 @@
       # IPCAM has realtime monitoring off (options.xml, set via the API);
       # pick up new recordings every 15 minutes instead.
       scheduledScan.libraries = [ "IPCAM" ];
+      # The Philips TV's Android TV app is stuck on 0.18.2 (no Play Store
+      # update), which can't start playback on Jellyfin 12 without this.
+      legacyAuthorization = true;
     };
     # arr stack test playground (issue #39). Manual pre-steps, once:
     #   zfs create -o mountpoint=/tank/media tank/media

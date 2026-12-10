@@ -54,6 +54,9 @@ in
     scanConcurrency =
       mkOpt int 4
         "LibraryScanFanoutConcurrency/LibraryMetadataRefreshConcurrency enforced on start; 0 = all cores";
+    # Jellyfin 12 turns this off on migration. Android TV 0.18.2 sends only
+    # the legacy X-MediaBrowser-Token on PlaybackInfo, so playback 401s.
+    legacyAuthorization = mkBoolOpt false "EnableLegacyAuthorization enforced on start (legacy X-Emby/X-MediaBrowser auth headers)";
   };
   imports = [
     (import ../shared/shared-adguard-dns-rewrite.nix {
@@ -459,6 +462,8 @@ in
                   # Cap scan parallelism (Dashboard edits last until restart)
                   if [ -f /var/lib/jellyfin/config/system.xml ]; then
                     sed -i -E 's#<(LibraryScanFanoutConcurrency|LibraryMetadataRefreshConcurrency)>[0-9]+<#<\1>${toString cfg.scanConcurrency}<#' \
+                      /var/lib/jellyfin/config/system.xml
+                    sed -i -E 's#<EnableLegacyAuthorization>(true|false)<#<EnableLegacyAuthorization>${lib.boolToString cfg.legacyAuthorization}<#' \
                       /var/lib/jellyfin/config/system.xml
                   fi
 
