@@ -2,7 +2,7 @@
 # workload defaults, not benchmark scores or guarantees of gateway access.
 {
   policy = ''
-    ## Routing and effort (2026-11-30)
+    ## Routing and effort (2026-12-10)
 
     Choose by task risk, available tools, quota, and total time to a verified
     result. Subscription calls consume quota; self-hosted calls consume time.
@@ -19,7 +19,7 @@
     | General coding, refactoring, substantive review | GPT-6.2 Sol / Sonnet 5.5 | GPT-6.2 Astra / Opus 5.5 |
     | Ambiguous debugging, architecture, security, contested findings | parent if capable; otherwise Astra / Opus | Fable for unresolved long-horizon work |
     | Independent-family review | cost-ordered review lanes in `delegate-review` | Sonnet/Opus after OpenAI; Sol/Astra after Anthropic |
-    | Large input | retrieve relevant files first; partition by subsystem | supported large-context lane, including Gemini |
+    | Large input | retrieve relevant files first; partition by subsystem | self-hosted Qwen4 (1M) for retrieval; Gemini for reasoning |
 
     OpenCode IDs (check the active model catalog before first use):
     - Personal OpenAI: `openai/gpt-6-luna`, `openai/gpt-6.2-sol`, `openai/gpt-6.2-astra`.
@@ -31,9 +31,11 @@
     - Self-hosted: `hhdev-gemma4-26b/google/gemma-4-26B-A4B-it`,
       `hhdev-glm5-fp8/zai-org/GLM-5.3-Flash`; backup
       `hhdev-deepseek-v4-flash/deepseek-ai/DeepSeek-V41-Flash-1017`.
-      Trial lane: `hhdev-qwen38-27b/qwen38-27b` (Alibaba family, vision
-      input, ~2x faster than GLM on a review probe); verify representative
-      tasks before relying on it.
+      Trial lane: `hhdev-qwen4-35b-a3b/Qwen/Qwen4-35B-A3B-FP8` (Alibaba
+      MoE, vision input, 1M context, ~3x GLM output speed; correct on a
+      305k-token repo-retrieval probe, 2026-12-10). Verify representative
+      agentic tasks before relying on it. It is the free lane for large
+      input before the metered Gemini lane.
     - Existing alternatives: `hhdev-grok/grok-4.7`,
       `hhdev-google/gemini-3.8-flash`.
       `hhdev-google/gemini-4-hydrogen` (1M context, 65k output) passed
@@ -65,8 +67,8 @@
     for reasoning with tools across GPT-6. Claude: start with the harness default (Sonnet
     5.5 high, Opus 5.5 medium); increase only after checking missing context.
     Do not apply fixed thinking budgets or sampling knobs blindly to new
-    adaptive models. Gemma/GLM/DeepSeek thinking follows provider config,
-    not OpenCode effort names. Gemma currently has thinking enabled.
+    adaptive models. Gemma/GLM/DeepSeek/Qwen thinking follows provider
+    config, not OpenCode effort names. Gemma currently has thinking enabled.
 
     Self-hosted models and Luna may gather evidence and propose review
     findings; the parent verifies each one, and security verdicts use

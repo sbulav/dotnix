@@ -184,7 +184,8 @@ in
   };
 
   # Self-hosted on the pyn.ru gateway (same box family as GLM-5.3 Flash): free, fast,
-  # 256k context (vLLM max 262144). Reasoning is OFF unless the request
+  # 128k context (max_model_len 128000), text-only — the deployment rejects
+  # images (checked 2026-12-10). Reasoning is OFF unless the request
   # explicitly carries chat_template_kwargs.enable_thinking — vLLM's chat
   # template gates it there, not behind a `reasoning` flag.
   "hhdev-gemma4-26b" = {
@@ -199,10 +200,7 @@ in
         name = "Gemma 4 26B A4B";
         capabilities = {
           tools = true;
-          input = [
-            "text"
-            "image"
-          ];
+          input = [ "text" ];
           output = [ "text" ];
           reasoning.supported = true;
         };
@@ -216,7 +214,7 @@ in
           };
         };
         limit = {
-          context = 262144;
+          context = 128000;
           output = 16000;
         };
         cost = {
@@ -227,20 +225,23 @@ in
     };
   };
 
-  # Dense 27B VLM (Alibaba Qwen family), FP8, self-hosted on the pyn.ru
-  # gateway. Thinks by default — emits reasoning_content without kwargs, so
-  # no body override. Deployment context 131072 checked on 2026-11-13.
-  "hhdev-qwen38-27b" = {
-    name = "Qwen3.8 27B";
+  # Alibaba Qwen4 MoE (35B total / ~3B active), FP8, served by SGLang on the
+  # pyn.ru gateway. Thinks by default with short reasoning — emits
+  # reasoning_content without kwargs, so no body override. Served
+  # max_model_len 1048576, image input, and a tool round trip checked on
+  # 2026-12-10. Gateway limits are per user and per deployment: this lane
+  # allows 1 request/second (HTTP 429 "Reached RPS limit") and has a monthly
+  # money cap of 5, unlike GLM/Gemma (10 per 3s, uncapped).
+  "hhdev-qwen4-35b-a3b" = {
+    name = "Qwen4 35B A3B";
     package = "@opencode/ai/providers/openai-compatible";
     settings = {
-      baseURL = "https://llm-gateway.pyn.ru/proxy/qwen38-27b-fp8/v1";
+      baseURL = "https://llm-gateway.pyn.ru/proxy/qwen4-35b-a3b-fp8/v1";
       apiKey = "{env:OPENAI_API_PYN_KEY}";
     };
     models = {
-      # Served id, not the HF name Qwen/Qwen3.8-27B-FP8.
-      "qwen38-27b" = {
-        name = "Qwen3.8 27B";
+      "Qwen/Qwen4-35B-A3B-FP8" = {
+        name = "Qwen4 35B A3B";
         capabilities = {
           tools = true;
           input = [
@@ -255,7 +256,7 @@ in
           maxTokensField = "max_tokens";
         };
         limit = {
-          context = 131072;
+          context = 1048576;
           output = 32768;
         };
         cost = {
