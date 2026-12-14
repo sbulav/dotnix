@@ -201,9 +201,22 @@ writeShellScriptBin "sys" ''
     printf 'Do not run "%s update" first: a fresh lock throws this candidate away.\n' "$PROGRAM"
   }
 
+  SERVER_SCRIPT=${./server.sh}
+  ${builtins.readFile ./operations.sh}
+
   cmd_usage() {
     cat <<-_EOF
   Usage:
+      $PROGRAM status [host]
+          Check both servers or just one of beez and zanoza.
+      $PROGRAM doctor HOST
+          Show storage, containers, failed units and recent boot errors.
+      $PROGRAM backups
+          Show snapshot ages and restore results from beez.
+      $PROGRAM logs [-f] UNIT [host]
+          Read a service or container journal (default zanoza). Use -f to follow.
+      $PROGRAM diff HOST [flake]
+          Build locally and compare closure names with the running server.
       $PROGRAM rebuild [flake]
           Rebuild and switch the system configuration.
       $PROGRAM test [flake]
@@ -236,6 +249,11 @@ writeShellScriptBin "sys" ''
   COMMAND="''${1:-help}"
   (( $# == 0 )) || shift
   case "$COMMAND" in
+    status) cmd_status "$@" ;;
+    doctor) require_at_most 1 "$@"; server_read "''${1:-}" doctor ;;
+    backups) require_at_most 0 "$@"; server_read beez backups ;;
+    logs) cmd_logs "$@" ;;
+    diff) cmd_diff "$@" ;;
     rebuild|r) cmd_rebuild "$@" ;;
     test|t) cmd_test "$@" ;;
     update|u) cmd_update "$@" ;;

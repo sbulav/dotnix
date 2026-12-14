@@ -27,12 +27,32 @@ enclosing `flake.nix`. `sys rebuild [flake]` switches the system.
 On NixOS, `sys test [flake]` activates a configuration for the current boot.
 Use `sys update nixpkgs` to update just the `nixpkgs` input.
 
+### Server checks from a workstation
+
+The workstation `sys` package uses your usual SSH access to `zanoza` and
+`beez`. Try it from the checkout with `nix run .#sys -- status` before
+rebuilding the workstation. These commands leave both running systems alone.
+
+| Command | What it shows |
+| --- | --- |
+| `sys status` | Both hosts, failed units, free space, DNS, tank health and backup status. Append a host for one server. |
+| `sys doctor zanoza` | Detailed storage, containers, Immich and Jellyfin health, and this boot's recent errors. Use `beez` for Grafana and backup details. |
+| `sys backups` | Snapshot ages, sample restores and the last Immich database rehearsal from beez's published metrics. |
+| `sys logs -f jellyfin` | Follow the running container's journal on zanoza. Omit `-f` for the latest 80 lines. Use `sys logs prometheus beez` for a host unit. |
+| `sys diff beez` | Build the candidate locally and compare closure names and versions with the running server. Changes affecting only store hashes are omitted. |
+
+Journal reads use `sudo -n` on the server. Status and diagnostics return a
+nonzero exit code for failed checks or missing or stale backup reports.
+New database metrics remain unknown until their respective timers run on beez.
+
 ## Runbooks
 
 - [Verify YubiKey GPG signing and fallback](docs/yubikey-gpg-setup.md)
 - [Manage SOPS secrets](modules/shared/security/sops/README.md)
 - [Replace a Zanoza disk](docs/zanoza-disk-replacement.md)
 - [Operate monitoring on Beez](docs/monitoring-migration.md)
+- [Interpret the backup checks](modules/nixos/services/zanoza-external-monitoring/README.md)
+- [Recover Immich, photos and OpenCloud](modules/nixos/containers/restic/README.md)
 
 ## Credits
 
