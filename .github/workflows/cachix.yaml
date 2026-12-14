@@ -81,9 +81,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: NixOS nz
-            os: ubuntu-latest
-            target: .#nixosConfigurations.nz.config.system.build.toplevel
           - name: NixOS mz
             os: ubuntu-latest
             target: .#nixosConfigurations.mz.config.system.build.toplevel

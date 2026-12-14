@@ -113,7 +113,7 @@ bound normally ends the run and systemd is only the backstop.
 `hosts` is a build order, not a set — earlier entries get the budget first:
 
 ```nix
-hosts = [ "zanoza" "beez" "nz" "mz" ];  # servers before desktops
+hosts = [ "zanoza" "beez" "mz" ];  # servers before desktops
 ```
 
 ## Result generations
@@ -278,7 +278,7 @@ deliberately subordinate. The work splits across two cgroups, and this matters
 more than it looks:
 
 - **Evaluation** happens in the `nix build` client, inside
-  `nix-cache-builder.service`. Evaluating four NixOS closures is where the
+  `nix-cache-builder.service`. Evaluating the NixOS closures is where the
   gigabytes go, so the unit's memory limits land exactly where the memory is.
 - **Compilation** happens in builders forked by the nix daemon, inside
   `system.slice/nix-daemon.service`. Nothing set on this unit reaches them —
@@ -333,7 +333,7 @@ custom.services.nix-cache-builder = {
   updateFlake = true;
 
   # Work
-  hosts          = [ "nz" "zanoza" "mz" "beez" ];  # build order
+  hosts          = [ "zanoza" "mz" "beez" ];  # build order
   perHostTimeout = "4h";
   totalBudget    = "10h";
   maxJobs        = 1;     # nix --max-jobs: derivations built concurrently
@@ -431,7 +431,7 @@ sudo rm /tmp/cache-priv-key.pem /tmp/cache-pub-key.pem
 ```nix
 custom.services.nix-cache-builder = {
   enable = true;
-  hosts = [ "zanoza" "beez" "nz" "mz" ];
+  hosts = [ "zanoza" "beez" "mz" ];
   buildCores = 3;  # four-core machine; leave one for everything else
   cacheServer.enable = true;
   publish.enable = true;
@@ -512,7 +512,7 @@ readlink /var/lib/nix-cache-builder/candidates/last-success
 
 # What is served right now, and how big it is
 ls -l /var/cache/nix-builds/*-result
-nix path-info -S /var/cache/nix-builds/nz-result
+nix path-info -S /var/cache/nix-builds/mz-result
 df -h /nix/store
 
 # Run things by hand
@@ -526,7 +526,7 @@ Reproduce one host's build exactly as the builder ran it:
 
 ```bash
 cand=$(cat /var/lib/nix-cache-builder/current-candidate)
-nix build "path:/var/lib/nix-cache-builder/sources/$cand#nixosConfigurations.nz.config.system.build.toplevel" \
+nix build "path:/var/lib/nix-cache-builder/sources/$cand#nixosConfigurations.mz.config.system.build.toplevel" \
   --substituters https://cache.nixos.org --print-build-logs
 ```
 

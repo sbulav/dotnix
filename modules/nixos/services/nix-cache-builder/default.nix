@@ -936,7 +936,6 @@ in
     updateFlake = mkBoolOpt true "Resolve the newest inputs with `nix flake update` before freezing the candidate";
 
     hosts = mkOpt (listOf str) [
-      "nz"
       "zanoza"
       "mz"
       "beez"
@@ -1181,7 +1180,7 @@ in
           # /system.slice/nix-daemon.service while the client sat in the
           # caller's slice), so no unit-level limit here can reach a builder;
           # `--max-jobs`/`--cores` above do that instead. What the client
-          # actually does is evaluate four NixOS closures, which is where the
+          # actually does is evaluate the NixOS closures, which is where the
           # gigabytes go, so the memory limits are still the right ones.
           CPUWeight = 20;
           IOWeight = 20;

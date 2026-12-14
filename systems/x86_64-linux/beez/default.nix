@@ -371,7 +371,6 @@ in
     hosts = [
       "zanoza"
       "beez"
-      "nz"
       "mz"
     ];
     # Builders run in nix-daemon.service's cgroup, out of reach of the unit's

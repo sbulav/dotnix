@@ -17,7 +17,7 @@ in
     programs.mpv = {
       enable = true;
       # Probe only the copy-free, known-good decode paths (nvdec on mz's
-      # NVIDIA card, VA-API on nz's Intel iGPU) and fall back to software
+      # NVIDIA card, VA-API on Intel GPUs) and fall back to software
       # quietly. Not "vaapi": that would silently drop hardware decode on mz.
       config.hwdec = "auto-safe";
     };

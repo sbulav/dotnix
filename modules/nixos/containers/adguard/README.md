@@ -92,7 +92,7 @@ from all household VLANs can reach both resolver endpoints.
    criterion without changing its configuration/capability.
 6. Renew one canary client's lease; inspect its effective resolver list, then
    roll out remaining clients after the checks below. Existing explicit split
-   DNS on mz/nz/mba13 now uses both addresses in this repository; their separately authorized
+   DNS on mz/mba13 now uses both addresses in this repository; their separately authorized
    rebuilds are still required. DHCP alone cannot override those lists.
 
 Do not declare household rollout complete until these manual steps and both
@@ -171,5 +171,5 @@ state or ingress placement changes are needed.
 The MikroTik rollout/rollback companion is merged in
 [sbulav/homelab PR 1](https://github.com/sbulav/homelab/pull/1). Actual router
 DHCP changes remain blocked by SSH authentication. Repository-managed split-DNS
-changes on mz/nz/mba13 also await their host activations. Therefore household
+changes on mz/mba13 also await their host activations. Therefore household
 client rollout is **not complete**; issue #46 remains open for those steps.

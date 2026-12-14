@@ -1,5 +1,4 @@
 keys:
-  - &sab_nz age1p9ee76x0dlr7tm6v93r64p9ys5tqt9slhg6vyrn76qydh53gwuhsya0zsq
   - &sab_mba13 age1ggtc2y8xmwftkdrasxvk4kschd5r7xsjv3kzhvx2k60l6mtan95q0gw0yy
   - &sab_beez age1r7es34nulexklu4qjywqy3hqycn3qfjmhlj7usurx7ehruvaddysqsc8gm
   - &sab_zanoza age1n3q6hj36mkzxntdl7zmws7l7zna8z8f930h2tj00vwc2lucszyxsdd4pzl
@@ -13,7 +12,6 @@ creation_rules:
   - path_regex: secrets/sab/[^/]+\.(yaml|json|env|ini)$
     key_groups:
       - age:
-          - *sab_nz
           - *sab_mba13
           - *sab_beez
           - *sab_zanoza
@@ -32,7 +30,6 @@ creation_rules:
     key_groups:
       - age:
           - *host_zanoza
-          - *sab_nz
           - *sab_mba13
           - *sab_zanoza
           - *sab_mz

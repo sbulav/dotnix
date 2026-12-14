@@ -7,7 +7,7 @@
 
 ## Configuration
 
-This Snowfall Lib flake manages the NixOS hosts `nz`, `mz`, `zanoza`, and
+This Snowfall Lib flake manages the NixOS hosts `mz`, `zanoza`, and
 `beez`, plus the Apple Silicon Mac `mba13`. NixOS desktops use Hyprland
 with Noctalia. Home Manager provides user configuration on both platforms.
 
@@ -18,7 +18,7 @@ a change.
 
 [CI](.github/workflows/cachix.yaml) checks formatting, runs `statix` and
 `deadnix`, builds the flake checks, evaluates every system and home profile,
-and builds all five systems from the committed lock file.
+and builds all four systems from the committed lock file.
 
 ## Daily use
 
