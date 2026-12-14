@@ -202,6 +202,16 @@ let
   jobStaleAfter =
     job: if job.staleAfterSeconds != null then job.staleAfterSeconds else cfg.backup.staleAfterSeconds;
 
+  recovery = pkgs.callPackage ./immich-recovery.nix { };
+  selectDump = ''
+    select_dump() {
+      RESTIC_REPOSITORY=${escapeShellArg cfg.backup.repositoryPath} \
+      RESTIC_PASSWORD_FILE=${escapeShellArg config.sops.secrets.${cfg.backup.passwordSecret}.path} \
+        timeout -k 10 ${toString cfg.backup.queryTimeoutSeconds} \
+          ${recovery.select}/bin/immich-select-dump "$@"
+    }
+  '';
+
   # Accessing an autofs path triggers the mount; bound the wait so a dead USB
   # disk turns into a failed check instead of a hung unit.
   # The gauge carries the monitor's prefix: the same series in two textfiles
@@ -226,6 +236,7 @@ let
     ];
     text = ''
       ${prologue monitors.backup}
+      ${selectDump}
 
       cat >"$metrics_tmp" <<'EOF'
       # HELP zanoza_backup_monitor_repository_available Whether the restic repository on the backup disk is readable.
@@ -248,10 +259,10 @@ let
       }
 
       check_job() {
-        # check_job <job> <stale-after> <expected-paths...> -- <restic selector args...>
-        local job="$1" stale_after="$2" expected=() snapshots snapshot snapshot_id snapshot_epoch age path
+        # check_job <job> <stale-after> <dump-dir> <expected-paths...> -- <selector args...>
+        local job="$1" stale_after="$2" dump_dir="$3" expected=() snapshots snapshot snapshot_id snapshot_epoch age path
         local candidate_time candidate_id candidate_epoch
-        shift 2
+        shift 3
         while [ "$#" -gt 0 ] && [ "$1" != -- ]; do
           expected+=("$1")
           shift
@@ -297,6 +308,21 @@ let
           fi
         done
 
+        if [ -n "$dump_dir" ]; then
+          local row epoch
+          if row=$(select_dump "$snapshot_id" "$dump_dir"); then
+            IFS=$'\t' read -r _ epoch _ <<<"$row"
+            printf 'zanoza_backup_dump_timestamp_seconds{job="%s"} %s\n' "$job" "$epoch" >>"$metrics_tmp"
+            if (( epoch > now || now - epoch > stale_after )); then
+              record_result "dump_$job" 0 "database dump outside freshness window (age $(( (now-epoch)/3600 ))h)"
+            else
+              record_result "dump_$job" 1 ok
+            fi
+          else
+            record_result "dump_$job" 0 "no readable completed database dump in newest snapshot"
+          fi
+        fi
+
         if [ "$age" -le "$stale_after" ]; then
           job_metrics "$job" "$age" 1 "$snapshot_epoch"
           record_result "backup_$job" 1 ok
@@ -312,6 +338,7 @@ let
       if [ "$repository_ok" = 1 ]; then
         ${concatMapStringsSep "\n" (job: ''
           check_job ${escapeShellArg job.name} ${toString (jobStaleAfter job)} \
+            ${escapeShellArg job.immichDumpDirectory} \
             ${concatMapStringsSep " " escapeShellArg job.expectedPaths} -- ${jobSelector job}
         '') cfg.backup.jobs}
       else
@@ -336,6 +363,7 @@ let
     ];
     text = ''
       ${prologue monitors.verify}
+      ${selectDump}
       restore_root=$STATE_DIRECTORY/restore-test
       scratch_dirs+=("$restore_root")
 
@@ -406,6 +434,28 @@ let
         rm -rf "$target"
       }
 
+      # Only the compressed stream crosses into the transient unit. It gets
+      # neither the monitor's credentials nor access to the backup volume.
+      verify_database() {
+        local job=$1 directory=$2 started row snapshot path ok=0
+        shift 2
+        started=$(date +%s)
+        if row=$(select_dump latest "$directory" "$@"); then
+          IFS=$'\t' read -r snapshot _ path <<<"$row"
+          if ${resticCommand} dump "$snapshot" "$path" | \
+            ${pkgs.systemd}/bin/systemd-run --quiet --wait --pipe --collect --unit=immich-db-rehearsal --setenv=TMPDIR=/var/tmp \
+              -p DynamicUser=yes -p PrivateNetwork=yes -p PrivateTmp=yes \
+              -p ProtectSystem=strict -p ProtectHome=yes -p InaccessiblePaths=/mnt \
+              -p RestrictAddressFamilies=AF_UNIX -p NoNewPrivileges=yes \
+              -p RuntimeMaxSec=90min -p MemoryMax=3G -p Nice=10 \
+              ${recovery.replay}/bin/immich-replay-dump; then
+            ok=1
+          fi
+        fi
+        step_metrics database "$job" "$ok" $(($(date +%s) - started))
+        record_result "database_$job" "$ok" "database dump selection, decompression or PostgreSQL restore failed"
+      }
+
       ${repositoryProbe monitors.verify "verify_repository"}
 
       if [ "$repository_ok" = 1 ]; then
@@ -414,6 +464,9 @@ let
           run_restore ${escapeShellArg job.name} ${escapeShellArg job.verify.include} \
             ${escapeShellArg job.verify.expectFile} -- ${jobSelector job}
         '') verifyJobs}
+        ${concatMapStringsSep "\n" (job: ''
+          verify_database ${escapeShellArg job.name} ${escapeShellArg job.immichDumpDirectory} ${jobSelector job}
+        '') (filter (job: job.immichDumpDirectory != "") cfg.backup.jobs)}
       fi
 
       ${epilogue monitors.verify}
@@ -607,6 +660,11 @@ in
             type = nullOr int;
             default = null;
             description = "Per-job freshness limit; null uses backup.staleAfterSeconds";
+          };
+          immichDumpDirectory = mkOption {
+            type = str;
+            default = "";
+            description = "Snapshot directory containing routine Immich SQL dumps. Enables dump freshness checks and weekly isolated PostgreSQL restores.";
           };
           verify = {
             include = mkOption {

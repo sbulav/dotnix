@@ -275,6 +275,7 @@ in
         {
           name = "immich";
           matchPaths = [ "/tank/immich" ];
+          immichDumpDirectory = "/tank/immich/backups";
           verify = {
             include = "/tank/immich/profile";
             expectFile = "/tank/immich/profile/.immich";

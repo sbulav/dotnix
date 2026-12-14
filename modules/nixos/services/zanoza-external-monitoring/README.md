@@ -15,8 +15,9 @@ outage never hides a stale backup.
 | `zanoza-backup-verify`     | `backup.verify.onCalendar` (Sun 08:00) | `restic check --read-data-subset`, sample restore per job         | `/var/lib/zanoza-backup-verify`    | `zanoza_backup_verify.prom` |
 
 Metrics land in the node exporter textfile directory
-(`/var/lib/node_exporter/textfile_collector`) and are scraped by zanoza's
-Prometheus through beez's node exporter.
+(`/var/lib/node_exporter/textfile_collector`). Prometheus on beez scrapes
+the local node exporter. `sys backups` reads these reports over SSH without
+accessing the repository or its password.
 
 ## Alerting rules (all monitors)
 
@@ -72,6 +73,12 @@ by tag `job=opencloud` (the pre-tag `users/`-only snapshots must not count),
 `immich` and `photos` by path, because tags exist only after zanoza runs the
 tagged configuration.
 
+For Immich the monitor also inspects `/tank/immich/backups` in the exact
+snapshot it selected. It checks the newest completed routine dump's file
+timestamp against the same 36-hour age limit. A missing, empty, future-dated
+or stale dump fails this check even when the snapshot itself is fresh.
+Uploaded backups, restore points and partial files are ignored.
+
 ## Backup verification
 
 Weekly, in a window where zanoza's backup/prune units are idle (`restic check`
@@ -86,9 +93,20 @@ takes the exclusive repository lock; the prune can run until 06:35):
    `zanoza_backup_verify_restored_bytes{job}`,
    `zanoza_backup_verify_duration_seconds{step,job}`.
 
-The restore proves the snapshot is readable end to end with the password beez
-holds; it is not a full restore rehearsal (see the restic module README for
-the recovery procedures).
+3. For Immich, stream the newest routine dump from the selected snapshot
+   through gzip into a disposable PostgreSQL 16 database with pgvector and
+   VectorChord. The import must finish without SQL errors and contain an
+   administrator and at least one asset. The transient `immich-db-rehearsal`
+   unit uses a private network, an unprivileged user, a private directory on
+   `/var/tmp`, a 3 GiB memory limit and a 90-minute timeout. Its database is
+   removed on exit. Only the compressed stream enters the unit.
+
+If the database check fails, compare the Immich container's PostgreSQL major
+version and extensions with `immich-recovery.nix`, check free space on beez,
+and inspect `journalctl -u zanoza-backup-verify -u immich-db-rehearsal`.
+Check the source dump schedule and the last Restic snapshot time for a
+freshness alert. The drill does not start Immich or validate every media
+file. See the [recovery procedures](../../containers/restic/README.md).
 
 ## Metrics
 
@@ -104,11 +122,13 @@ zanoza_backup_monitor_repository_available
 zanoza_backup_job_snapshot_age_seconds{job}        -1 when unknown
 zanoza_backup_job_fresh{job}
 zanoza_backup_job_snapshot_timestamp_seconds{job}
+zanoza_backup_dump_timestamp_seconds{job="immich"}
 zanoza_backup_monitor_*                            same state-machine gauges as above
 
 zanoza_backup_verify_repository_available
 zanoza_backup_verify_success{step="check"}
 zanoza_backup_verify_success{step="restore",job}
+zanoza_backup_verify_success{step="database",job="immich"}
 zanoza_backup_verify_restored_bytes{job}
 zanoza_backup_verify_duration_seconds{step,job}
 zanoza_backup_verify_*                             same state-machine gauges as above
@@ -142,8 +162,8 @@ monitor twice (threshold 2); the second run alerts, reverting recovers.
 
 ## Failure boundaries
 
-- beez down → nothing from this module; zanoza's own Prometheus loses the
-  beez node exporter target (alert on `up{instance=~"beez.*"} == 0` there).
+- beez down → the monitors and Prometheus are offline together. Check
+  `sys status` from a workstation to distinguish an unreachable server.
 - Backup disk unmounted → `backup_repository` alert only; probes unaffected.
 - Telegram unreachable → email; both unreachable → retried every 15m while the
   condition persists, visible in the metrics and unit status.
