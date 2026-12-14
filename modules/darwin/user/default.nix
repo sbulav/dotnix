@@ -10,6 +10,8 @@ let
   cfg = config.custom.user;
 in
 {
+  imports = [ ../../shared/security/ssh.nix ];
+
   options.custom.user = with types; {
     enable = mkBoolOpt false "Whether to configure the primary macOS user.";
     name = mkOpt str "sab" "The name of the existing macOS user account.";

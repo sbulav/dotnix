@@ -34,6 +34,8 @@ let
       '';
 in
 {
+  imports = [ ../../shared/security/ssh.nix ];
+
   options.custom.user = with types; {
     name = mkOpt str "sab" "The name to use for the user account.";
     fullName = mkOpt str "Sergei Bulavintsev" "The full name of the user.";

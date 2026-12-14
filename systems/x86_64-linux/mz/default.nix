@@ -286,7 +286,8 @@ in
   # Authorize zanoza's herdr-relay key so the relay can poll herdr on mz over
   # SSH non-interactively (BatchMode, no agent → uses zanoza:~/.ssh/id_ed25519).
   users.users.sab.openssh.authorizedKeys.keys = [
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPhz1eq3urXjH/zUC4xdcwurGlpVml0fcisxJwx25aRE sab@zanoza"
+    lib.custom.sshKeys.fedoraz
+    lib.custom.sshKeys.zanoza
   ];
 
   # ======================== DO NOT CHANGE THIS ========================
