@@ -1,5 +1,4 @@
 {
-  options,
   config,
   lib,
   ...
@@ -18,23 +17,16 @@ in
     services.openssh = {
       enable = true;
       ports = [ 22 ];
-      settings.PermitRootLogin = "no";
+      # Personal keys come from the shared user module. Automation keys
+      # are declared on their target host alongside any restrictions.
+      authorizedKeysInHomedir = false;
+      settings = {
+        PermitRootLogin = "no";
+        PubkeyAuthentication = true;
+        AuthenticationMethods = "publickey";
+        PasswordAuthentication = false;
+        KbdInteractiveAuthentication = false;
+      };
     };
-
-    # users.users = let
-    #     publicKey = ""; # Enter your ssh public key
-    # in
-    # {
-    #   root.openssh.authorizedKeys.keys = [
-    #     publicKey
-    #   ];
-    #   ${config.user.name}.openssh.authorizedKeys.keys = [
-    #     publicKey
-    #   ];
-    # };
-
-    # home.file.".ssh/config".text = ''
-    #   identityfile ~/.ssh/key
-    # '';
   };
 }
