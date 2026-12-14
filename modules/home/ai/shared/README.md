@@ -18,8 +18,7 @@ OpenCode gateway providers use native V2 entries with `canonical` provider
 inheritance, so upstream limits, pricing, reasoning variants, and capabilities
 reach the custom IDs. Self-hosted limits remain deployment-specific. Gateway
 GPT models explicitly use Responses; Argon retains the gateway's conservative
-32,768-token output limit. See the [dated model audit](../../../../docs/opencode-model-audit-2026-11-03.md)
-for inventory evidence and validation results.
+32,768-token output limit.
 
 ## Evidence behind the refactor
 

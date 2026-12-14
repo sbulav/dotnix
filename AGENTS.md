@@ -15,8 +15,9 @@ Snowfall Lib flake with namespace `custom`.
    or overrides make the effective value unclear.
 
 Use `flake.nix` for input sources and wiring. Inspect `flake.lock` for input
-pins, `docs/` for a named runbook or research note, `secrets/` for secret
-changes, and `modules/home/ai/` for agent tooling changes.
+pins, `secrets/` for secret changes, and `modules/home/ai/` for agent tooling
+changes. Exclude `docs/` from routine context and workspace searches. Read
+only the specific file requested by the user or required by a rule below.
 
 ## Discovery and conventions
 

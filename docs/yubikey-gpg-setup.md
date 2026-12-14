@@ -1,7 +1,6 @@
 # YubiKey GPG commit signing
 
-The [`mz`](../homes/x86_64-linux/sab@mz/default.nix) and
-[`mba13`](../homes/aarch64-darwin/sab@mba13/default.nix) profiles enable
+The desktop and Mac profiles enable
 automatic commit signing with [`gpg-smart-sign`](../packages/gpg-smart-sign/default.nix).
 The wrapper passes Git's configured YubiKey fingerprint to GPG when a card
 reports a signature key. If that card check fails, it substitutes the local
