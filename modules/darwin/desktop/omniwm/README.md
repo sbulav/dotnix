@@ -26,7 +26,7 @@ Raycast globally, overriding Reload in browsers. ⌃R stays available for Atuin.
 | --- | --- |
 | ⌥ H J K L or ⌥ arrows | Focus left, down, up, right |
 | ⌃⌥ H J K L or ⇧⌥ H J K L | Swap tiles |
-| ⌥ 1–9, 0 | Focus workspace 1–10. Add Shift to move the window and follow it |
+| ⌥ 1–7 | Focus workspace 1–7. Add Shift to move the window and follow it |
 | ⌃⌥ ← / → or ⌥ Tab | Cycle workspaces or return to the previous one |
 | ⌃⌥ ↓ / ↑ | Go to workspace 1 / 2 |
 | ⇧⌥ ← / → | Move window to adjacent display |
@@ -46,9 +46,9 @@ Raycast globally, overriding Reload in browsers. ⌃R stays available for Atuin.
 
 1. Open WezTerm and Firefox. Check workspaces 1 and 2, then open a second
    terminal window. Test focus, swap, split and resize on workspace 1.
-2. Connect a second display. Check that Slack and Obsidian land on 7,
-   Mail on 8 and Thunderbird on 9. Unplug it and check that all three
-   workspaces are reachable. Workspace 10 stays on the main display.
+2. Connect a second display. Check that Mail and Thunderbird open on 6
+   on the main display and Slack and Obsidian open on 7 on the second
+   display. Unplug it and check that all seven workspaces are reachable.
 3. Switch keyboard layouts and try the same physical navigation keys.
    Check focus follows the mouse and keyboard focus leaves the pointer still.
 

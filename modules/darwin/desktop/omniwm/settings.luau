@@ -57,17 +57,16 @@ local main: { type: "main" } = { type = "main" }
 local secondary: { type: "secondary" } = { type = "secondary" }
 local workspaces = assert(settings.workspaces)
 local hotkeys = assert(settings.hotkeys)
-for n = 1, 10 do
-    -- Mirror mz's monitor split. The extra Super+0 workspace lives on main.
+for n = 1, 7 do
+    local digit = tostring(n)
     workspaces[n] = {
         id = string.format("1CFA3AC7-A0C3-42A4-B946-%012d", n),
-        name = tostring(n),
+        name = digit,
         layoutType = "default",
-        monitorAssignment = if n >= 7 and n <= 9 then secondary else main,
+        monitorAssignment = if n == 7 then secondary else main,
     }
 
     -- Action indices start at zero, workspace names start at one.
-    local digit = tostring(n % 10)
     table.insert(hotkeys, { id = "switchWorkspace." .. (n - 1), binding = "Option+" .. digit })
     table.insert(hotkeys, { id = "moveToWorkspace." .. (n - 1), binding = "Option+Shift+" .. digit })
 end

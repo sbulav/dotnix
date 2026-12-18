@@ -109,11 +109,9 @@ route("4", { "com.tdesktop.Telegram", "ru.keepcoder.Telegram", "com.valvesoftwar
 route("4", { "us.zoom.xos" }, "float")
 route("5", { "com.colliderli.iina", "io.mpv" })
 route("5", { "com.alicevpn.ios" }, "float")
-route("6", { "com.cisco.anyconnect.gui" })
+route("6", { "com.apple.mail", "org.mozilla.thunderbird", "com.cisco.anyconnect.gui" })
 route("6", { "com.apple.systempreferences" }, "float")
 route("7", { "com.tinyspeck.slackmacgap", "md.obsidian" })
 -- Толк can create its Electron window before the bundle ID is available.
 wm.rule({ appNameSubstring = "Толк", assignToWorkspace = "7", assignToWorkspaceForAllWindows = true })
-route("8", { "com.apple.mail" })
-route("9", { "org.mozilla.thunderbird" })
 wm.rule({ titleRegex = "^Picture.?in.?[Pp]icture$", layout = "float" })

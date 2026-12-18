@@ -18,7 +18,7 @@ return {
                 fullWidth = true,
                 fullWidthNotchMode = "splitAroundNotch",
                 -- The stock widgets scale their 13-point labels relative to 32.
-                height = 32,
+                height = 27,
                 barFill = "background",
                 transparentBackground = false,
                 backgroundOpacity = 1,
