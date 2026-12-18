@@ -6,10 +6,11 @@ existing `settings.luau`, `init.luau` and `shell/shell.luau` under
 `~/.config/omniwm/` before the first switch. Home Manager links these
 files to the read-only Nix store, so edit them here. The [shell profile](shell.luau)
 uses a single opaque Nord bar in the native menu bar's space. The first
-two buttons open the Apple and active app menus. Numbered workspaces
-and the title sit on the left, with status controls and the clock on the
-right to clear the notch. OmniWM manages macOS menu bar hiding while
-running. The config targets the [0.9.5 release](https://github.com/OmniNull/OmniWM/releases/tag/v0.9.5).
+two buttons open the Apple and active app menus. Each workspace groups
+its number with its windows' app icons, followed by a separate active
+window title. On the right, click the date and time just before the
+input source to open the calendar. OmniWM manages macOS menu bar hiding
+while running. The config targets the [0.9.5 release](https://github.com/OmniNull/OmniWM/releases/tag/v0.9.5).
 
 On [first launch](https://omniwm.app/guides/install/), grant Accessibility
 and Input Monitoring. The Darwin profile enables separate Spaces and the

@@ -6,8 +6,8 @@ return {
             leading = { "apple-menu", "app-menu", "workspaces", "active-window" },
             center = {},
             trailing = {
-                "input-source", "volume", "stats", "bluetooth", "wifi",
-                "battery-details", "control-center", "notifications", "clock",
+                "clock", "input-source", "volume", "stats", "bluetooth",
+                "wifi", "battery-details", "control-center", "notifications",
             },
             priority = {
                 "apple-menu", "app-menu", "workspaces", "clock", "input-source", "battery-details", "control-center",
@@ -22,11 +22,13 @@ return {
                 barFill = "background",
                 transparentBackground = false,
                 backgroundOpacity = 1,
-                showItemBackgrounds = false,
+                showLabels = true,
+                showItemBackgrounds = true,
                 showAccentHighlights = true,
             },
             widgets = {
-                workspaces = { indicator = "numbers", compact = true },
+                -- Like Noctalia, keep the number and window icons in one group.
+                workspaces = { indicator = "numbers", compact = false, occupiedBackground = true },
                 ["active-window"] = { display = "text_only", maxWidth = 180 },
                 clock = { date = true, icon = false },
             },
