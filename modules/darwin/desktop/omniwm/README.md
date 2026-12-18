@@ -1,0 +1,50 @@
+# OmniWM trial on mba13
+
+Use macOS 26 or newer. Quit AeroSpace before switching configurations.
+Homebrew cleanup uninstalls the outgoing window manager. Back up any
+existing `~/.config/omniwm/{settings,init}.luau` files before the first
+switch. Home Manager links both files to the read-only Nix store, so
+edit them here. The config targets the [0.9.5 release](https://github.com/OmniNull/OmniWM/releases/tag/v0.9.5).
+
+On [first launch](https://omniwm.app/guides/install/), grant Accessibility
+and Input Monitoring. The Darwin profile enables separate Spaces and the
+login agent opens OmniWM once. Leave OmniWM's own Start at Login off.
+If the app is closed after the first rebuild, open it from Applications.
+
+## Shortcuts
+
+Read letters as Colemak-DH. Option takes the place of Super. Command stays
+available for native Mac shortcuts such as copy and paste.
+
+| Keys | Action |
+| --- | --- |
+| ⌥ H J K L or ⌥ arrows | Focus left, down, up, right |
+| ⌃⌥ H J K L or ⇧⌥ H J K L | Swap tiles |
+| ⌥ 1–9, 0 | Focus workspace 1–10. Add Shift to move the window and follow it |
+| ⌃⌥ ← / → or ⌥ Tab | Cycle workspaces or return to the previous one |
+| ⌃⌥ ↓ / ↑ | Go to workspace 1 / 2 |
+| ⇧⌥ ← / → | Move window to adjacent display |
+| ⌃⇧⌥ ← / → | Move workspace to adjacent display until settings reload or restart |
+| ⌥ Q / F | Close window / toggle tiled fullscreen |
+| ⇧⌥ F / V | Toggle native fullscreen / floating |
+| ⌃⌥ / | Toggle split. ⌥ J is reserved for focus down |
+| ⇧⌥ R | Resize with H J K L or − and =. B balances. Escape or Return exits |
+| ⌥ right-drag | Resize a tile |
+| ⌥ X / B / R | Open WezTerm / Firefox / Raycast |
+| ⌥ / | OmniWM command palette |
+| ⇧⌥ C / ⌥ O | Raycast clipboard history (if enabled) / open copied web URL in Firefox |
+| ⌥ backtick | Drop down OmniWM’s embedded Ghostty terminal |
+
+## Smoke test and rollback
+
+1. Open WezTerm and Firefox. Check workspaces 1 and 2, then open a second
+   terminal window. Test focus, swap, split and resize on workspace 1.
+2. Connect a second display. Check that Slack and Obsidian land on 7,
+   Mail on 8 and Thunderbird on 9. Unplug it and check that all three
+   workspaces are reachable. Workspace 10 stays on the main display.
+3. Switch keyboard layouts and try the same physical navigation keys.
+   Check focus follows the mouse and keyboard focus leaves the pointer still.
+
+To roll back, quit OmniWM, replace `custom.desktop.omniwm.enable` with
+`custom.desktop.aerospace.enable` in the mba13 profile and rebuild. The
+original AeroSpace module and keymap are unchanged.

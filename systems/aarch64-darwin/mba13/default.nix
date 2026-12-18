@@ -7,7 +7,7 @@
 
   custom.user.enable = true;
   custom.apps.obsidian.enable = true;
-  custom.desktop.aerospace.enable = true;
+  custom.desktop.omniwm.enable = true;
 
   # Let the central herdr-remote relay on zanoza poll this laptop (DHCP may
   # hand out 192.168.92.136 or the older 192.168.92.143) while it is online.
