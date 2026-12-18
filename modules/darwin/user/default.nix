@@ -8,6 +8,12 @@ with lib;
 with lib.custom;
 let
   cfg = config.custom.user;
+  atuin = config.home-manager.users.${cfg.name}.programs.atuin;
+  atuinFish =
+    pkgs.runCommand "atuin-login.fish" { nativeBuildInputs = [ pkgs.writableTmpDirAsHomeHook ]; }
+      ''
+        ${lib.getExe atuin.package} init fish --disable-up-arrow > "$out"
+      '';
 in
 {
   imports = [ ../../shared/security/ssh.nix ];
@@ -24,6 +30,13 @@ in
 
     programs.fish = {
       enable = true;
+      # WezTerm can reopen before sops-nix restores the key. In that case
+      # the dotfiles' runtime 'atuin init' emits no hooks for this shell.
+      interactiveShellInit = mkIf (atuin.enable && atuin.enableFishIntegration) ''
+        if test -L ~/.local/share/atuin/key; and not test -r ~/.local/share/atuin/key
+          source ${atuinFish}
+        end
+      '';
       shellAliases = {
         nixup = "sudo darwin-rebuild switch --flake ~/dotnix";
         nixt = "darwin-rebuild build --flake ~/dotnix";
