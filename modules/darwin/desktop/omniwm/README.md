@@ -2,9 +2,14 @@
 
 Use macOS 26 or newer. Quit AeroSpace before switching configurations.
 Homebrew cleanup uninstalls the outgoing window manager. Back up any
-existing `~/.config/omniwm/{settings,init}.luau` files before the first
-switch. Home Manager links both files to the read-only Nix store, so
-edit them here. The config targets the [0.9.5 release](https://github.com/OmniNull/OmniWM/releases/tag/v0.9.5).
+existing `settings.luau`, `init.luau` and `shell/shell.luau` under
+`~/.config/omniwm/` before the first switch. Home Manager links these
+files to the read-only Nix store, so edit them here. The [shell profile](shell.luau)
+uses a single opaque Nord bar in the native menu bar's space. The first
+two buttons open the Apple and active app menus. Numbered workspaces
+and the title sit on the left, with status controls and the clock on the
+right to clear the notch. OmniWM manages macOS menu bar hiding while
+running. The config targets the [0.9.5 release](https://github.com/OmniNull/OmniWM/releases/tag/v0.9.5).
 
 On [first launch](https://omniwm.app/guides/install/), grant Accessibility
 and Input Monitoring. The Darwin profile enables separate Spaces and the
@@ -13,8 +18,8 @@ If the app is closed after the first rebuild, open it from Applications.
 
 ## Shortcuts
 
-Read letters as Colemak-DH. Option takes the place of Super. Command stays
-available for native Mac shortcuts such as copy and paste.
+Read letters as Colemak-DH. Option takes the place of Super. ⌘R opens
+Raycast globally, overriding Reload in browsers. ⌃R stays available for Atuin.
 
 | Keys | Action |
 | --- | --- |
@@ -30,7 +35,8 @@ available for native Mac shortcuts such as copy and paste.
 | ⌃⌥ / | Toggle split. ⌥ J is reserved for focus down |
 | ⇧⌥ R | Resize with H J K L or − and =. B balances. Escape or Return exits |
 | ⌥ right-drag | Resize a tile |
-| ⌥ X / B / R | Open WezTerm / Firefox / Raycast |
+| ⌥ X / B | Open WezTerm / Firefox |
+| ⌥ R or ⌘ R | Open Raycast |
 | ⌥ / | OmniWM command palette |
 | ⇧⌥ C / ⌥ O | Raycast clipboard history (if enabled) / open copied web URL in Firefox |
 | ⌥ backtick | Drop down OmniWM’s embedded Ghostty terminal |

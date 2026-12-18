@@ -14,7 +14,8 @@ local settings: OmniWMSettings = {
         updateChecksEnabled = false, -- Homebrew handles upgrades.
     },
     workspaceBar = {
-        position = "belowMenuBar",
+        position = "overlappingMenuBar",
+        fullWidth = true,
         hideEmptyWorkspaces = false,
         showFloatingWindows = true,
     },

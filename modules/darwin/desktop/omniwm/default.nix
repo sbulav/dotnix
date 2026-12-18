@@ -21,6 +21,8 @@ in
       xdg.configFile = {
         "omniwm/settings.luau".source = ./settings.luau;
         "omniwm/init.luau".source = ./init.luau;
+        # The bundled shell profile overrides workspaceBar in settings.luau.
+        "omniwm/shell/shell.luau".source = ./shell.luau;
       };
 
       # Start once per login. Quitting from the menu bar should stick.
