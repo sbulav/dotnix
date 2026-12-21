@@ -74,13 +74,17 @@ in
 
   # Per-harness MCP config shapes rendered from the one catalog.
   mcp = {
+    # Claude's config uses a different env syntax than opencode's {env:NAME},
+    # so remote headers are not portable: fail loudly instead of dropping them.
     claude = lib.mapAttrs (
-      _: s:
+      name: s:
       if s ? remote then
-        {
-          type = "http";
-          url = s.remote.url;
-        }
+        lib.throwIf (s.remote ? headers)
+          "mcp-servers.nix: server '${name}' has remote.headers, which only the opencode provider supports; remove \"claude\" from its providers"
+          {
+            type = "http";
+            url = s.remote.url;
+          }
       else
         { inherit (s.local) command args; }
     ) (forProvider "claude");
@@ -92,6 +96,13 @@ in
           type = "remote";
           url = s.remote.url;
           enabled = s.enabled or true;
+        }
+        # A header credential is the whole auth story: stop opencode from
+        # starting an OAuth flow against servers that also advertise OAuth
+        # metadata.
+        // lib.optionalAttrs (s.remote ? headers) {
+          inherit (s.remote) headers;
+          oauth = false;
         }
       else
         {

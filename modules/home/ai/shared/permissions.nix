@@ -109,6 +109,16 @@ let
 
   # --- opencode-only extras ---
   opencodeAsk = [ "chown *" ];
+  # MCP tools that write to Jira/Confluence under the user's token, keyed by
+  # opencode's `<server>_<tool>` permission action.
+  opencodeMcpWriteAsk = [
+    "jira_create_jira_issue"
+    "jira_update_jira_issue"
+    "jira_transition_jira_issue"
+    "jira_add_jira_comment"
+    "jira_add_jira_issue_link"
+    "wiki_create_wiki_page"
+  ];
 
   bashify = map (c: "Bash(${c})");
   toPermissionMap =
@@ -182,7 +192,8 @@ in
       "*" = "ask";
       "~/.ssh/config" = "allow";
     };
-  };
+  }
+  // toPermissionMap "ask" opencodeMcpWriteAsk;
 
   # Reusable per-agent fragments for opencode agent definitions.
   opencodeAgents = {

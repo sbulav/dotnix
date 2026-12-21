@@ -123,17 +123,24 @@ Skill files are automatically converted to `SKILL.md` format with proper YAML fr
 
 ## MCP Servers
 
-Edit `mcp-servers.nix` to configure MCP servers:
+MCP servers come from the shared catalog `modules/home/ai/shared/mcp-servers.nix`;
+`providers` decides which harness gets each one:
 
 ```nix
 {
   my-server = {
-    type = "local";
-    command = ["my-mcp-server" "--port" "8080"];
-    enabled = true;
+    providers = [ "opencode" ];
+    remote = {
+      url = "https://example.com/mcp";
+      headers.Authorization = "Bearer {env:MY_MCP_TOKEN}";
+    };
   };
 }
 ```
+
+Authenticated remotes use `remote.headers` with `{env:NAME}` references
+(opencode only). The token must exist as `NAME=value` in the sops env
+credentials file; the opencode wrapper exports each referenced key from it.
 
 ## Generated Files
 
