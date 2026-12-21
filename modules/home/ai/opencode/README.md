@@ -70,8 +70,15 @@ Create `.nix` files in the `agent/` directory:
 }
 ```
 
+An agent can keep part of its prompt out of git: set
+`prompt_secret = "<sops key>"` and store that text under the key in
+`secrets/<user>/default.yaml`. The module then renders the agent file as a
+sops template with the secret appended to `system_prompt`. On a home without
+sops only the public part is rendered.
+
 ### Included Agents
 
+- **jira**: Primary agent (mode) for Jira analysis and issue creation through the `jira`, `wiki`, `sourcebot`, `release-radar` and `onyx` MCP servers. Read-only by default. Its site profile lives in sops under `opencode_jira_site_profile`.
 - **committer**: Generate and apply Conventional Commits for staged changes, safely. Uses the module default model with low temperature for deterministic formatting. Has restricted permissions to prevent accidental file modifications.
 - **pr-creator**: Creates Pull Requests in Forgejo from the current branch. Determines owner/repo and default branch from git, generates a concise Russian description based on commits, and calls curl with FJ_TOKEN. Uses restricted permissions for safe git operations and API calls.
 

@@ -8,6 +8,7 @@ let
   inherit (lib)
     mkEnableOption
     mkIf
+    mkMerge
     mkOption
     types
     nameValuePair
@@ -139,6 +140,14 @@ let
   commands = processConfigDir commandDir;
   inherit (registry) skills;
   plugins = processConfigDir pluginDir;
+
+  # An agent with `prompt_secret = "<sops key>"` gets that secret appended to
+  # its prompt. Its file is then rendered as a sops template, so the secret
+  # part never reaches git or the store. Without sops only the public part
+  # of the prompt is rendered.
+  sopsEnabled = config.custom.security.sops.enable;
+  secretAgents = filterAttrs (_: a: sopsEnabled && a ? prompt_secret) agents;
+  plainAgents = filterAttrs (name: _: !(secretAgents ? ${name})) agents;
 
   # Process physical utility scripts from utils directory
   physicalUtils =
@@ -283,49 +292,69 @@ in
     };
   };
 
-  config = mkIf cfg.enable {
-    home.packages = [
-      opencodeWrapped
-    ];
+  config = mkIf cfg.enable (mkMerge [
+    {
+      home.packages = [
+        opencodeWrapped
+      ];
 
-    xdg.configFile = {
-      "opencode/opencode.json".text = builtins.toJSON finalSettings;
+      xdg.configFile = {
+        "opencode/opencode.json".text = builtins.toJSON finalSettings;
+      }
+      # Agent markdown files
+      // lib.mapAttrs' (
+        name: value:
+        nameValuePair "opencode/agents/${name}.md" {
+          text = toMarkdownAgent name value;
+        }
+      ) plainAgents
+      # Command markdown files
+      // lib.mapAttrs' (
+        name: value:
+        nameValuePair "opencode/commands/${name}.md" {
+          text = toMarkdownCommand name value;
+        }
+      ) commands
+      # Skill markdown files (placed in skills/<name>/SKILL.md)
+      // lib.mapAttrs' (
+        name: value:
+        nameValuePair "opencode/skills/${value.name}/SKILL.md" {
+          text = registry.toSkillMarkdown name value;
+        }
+      ) skills
+      # Utility scripts (from both options and physical files)
+      // lib.mapAttrs' (
+        name: value:
+        nameValuePair "opencode/utils/${name}" {
+          text = value;
+          executable = true;
+        }
+      ) (cfg.utils // physicalUtils)
+      # Plugin JS files (from both options and physical files)
+      // lib.mapAttrs' (
+        name: value:
+        nameValuePair "opencode/plugins/${name}.js" {
+          text = value;
+        }
+      ) (cfg.plugins // plugins);
     }
-    # Agent markdown files
-    // lib.mapAttrs' (
-      name: value:
-      nameValuePair "opencode/agents/${name}.md" {
-        text = toMarkdownAgent name value;
-      }
-    ) agents
-    # Command markdown files
-    // lib.mapAttrs' (
-      name: value:
-      nameValuePair "opencode/commands/${name}.md" {
-        text = toMarkdownCommand name value;
-      }
-    ) commands
-    # Skill markdown files (placed in skills/<name>/SKILL.md)
-    // lib.mapAttrs' (
-      name: value:
-      nameValuePair "opencode/skills/${value.name}/SKILL.md" {
-        text = registry.toSkillMarkdown name value;
-      }
-    ) skills
-    # Utility scripts (from both options and physical files)
-    // lib.mapAttrs' (
-      name: value:
-      nameValuePair "opencode/utils/${name}" {
-        text = value;
-        executable = true;
-      }
-    ) (cfg.utils // physicalUtils)
-    # Plugin JS files (from both options and physical files)
-    // lib.mapAttrs' (
-      name: value:
-      nameValuePair "opencode/plugins/${name}.js" {
-        text = value;
-      }
-    ) (cfg.plugins // plugins);
-  };
+    (mkIf (secretAgents != { }) {
+      custom.security.sops.secrets = lib.mapAttrs' (
+        _: agent: nameValuePair agent.prompt_secret { }
+      ) secretAgents;
+
+      sops.templates = lib.mapAttrs' (
+        name: agent:
+        nameValuePair "opencode-agent-${name}.md" {
+          content = toMarkdownAgent name (
+            agent
+            // {
+              system_prompt = (agent.system_prompt or "") + config.sops.placeholder.${agent.prompt_secret};
+            }
+          );
+          path = "${config.xdg.configHome}/opencode/agents/${name}.md";
+        }
+      ) secretAgents;
+    })
+  ]);
 }
