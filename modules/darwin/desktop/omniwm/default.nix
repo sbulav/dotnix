@@ -1,6 +1,14 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.custom.desktop.omniwm;
+  # Stable nixpkgs still ships 0.8 (TOML); the Luau keymap and rules below
+  # need 0.9.5.
+  package = pkgs.unstable.omniwm;
 in
 {
   options.custom.desktop.omniwm.enable = lib.custom.mkBoolOpt false "Enable OmniWM on macOS.";
@@ -13,9 +21,7 @@ in
       }
     ];
 
-    # Both pinned nixpkgs inputs still package 0.8 (TOML). The 0.9.5 cask
-    # supports the Luau keymap and rules below.
-    homebrew.casks = [ "omniwm" ];
+    environment.systemPackages = [ package ];
 
     home-manager.users.${config.custom.user.name} = {
       xdg.configFile = {
@@ -32,7 +38,7 @@ in
           ProgramArguments = [
             "/usr/bin/open"
             "-g"
-            "/Applications/OmniWM.app"
+            "${package}/Applications/OmniWM.app"
           ];
           RunAtLoad = true;
         };

@@ -15,7 +15,10 @@ while running. The config targets the [0.9.5 release](https://github.com/OmniNul
 On [first launch](https://omniwm.app/guides/install/), grant Accessibility
 and Input Monitoring. The Darwin profile enables separate Spaces and the
 login agent opens OmniWM once. Leave OmniWM's own Start at Login off.
-If the app is closed after the first rebuild, open it from Applications.
+If the app is closed after the first rebuild, open it from Applications ›
+Nix Apps. OmniWM comes from nixpkgs-unstable, so its store path changes
+with each version bump. If it loses either permission after an update,
+grant it again.
 
 ## Shortcuts
 
