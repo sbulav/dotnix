@@ -35,32 +35,12 @@ in
         pkgs.bluez
         pkgs.gnugrep
         pkgs.coreutils
+        pkgs.jq
         config.services.pipewire.package
       ];
       script = ''
-        declare -A stale
-        while :; do
-          for mac in ${escapeShellArgs cfg.autoConnect}; do
-            if ! bluetoothctl info "$mac" | grep -q 'Connected: yes'; then
-              stale[$mac]=0
-              # A classic page gives up after ~5s, but BlueZ then falls back to an LE
-              # connect (LE Audio headsets advertise) that runs ~45s and answers every
-              # retry with br-connection-busy. Disconnect cancels the pending attempt.
-              timeout 6 bluetoothctl connect "$mac" >/dev/null 2>&1 || true
-              bluetoothctl info "$mac" | grep -q 'Connected: yes' \
-                || bluetoothctl disconnect "$mac" >/dev/null 2>&1 || true
-            # Match the node itself: the default-sink metadata also names it.
-            elif pw-dump | grep -q "\"node.name\": \"bluez_output.''${mac//:/_}"; then
-              stale[$mac]=0
-            elif (( ++stale[$mac] >= 15 )); then
-              # Still connected, but without a sink for ~30s: the audio stream died
-              # (or WirePlumber restarted) and only the control channels survived.
-              stale[$mac]=0
-              bluetoothctl disconnect "$mac" >/dev/null 2>&1 || true
-            fi
-          done
-          sleep 2
-        done
+        set -- ${escapeShellArgs cfg.autoConnect}
+        ${builtins.readFile ./autoconnect.sh}
       '';
       serviceConfig.Restart = "always";
     };
