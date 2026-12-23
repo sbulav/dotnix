@@ -435,8 +435,6 @@ in
   ];
 
   custom.virtualisation = {
-    virt-manager.enable = false;
-    kvm.enable = false;
     podman.enable = false;
   };
 

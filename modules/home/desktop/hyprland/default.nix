@@ -435,7 +435,6 @@ in
           "mpv"
           "mpdevil"
         ];
-        "6" = [ "virt-manager" ];
         "7" = [
           "Slack"
           "initialClass:md[.]obsidian[.]Obsidian"
