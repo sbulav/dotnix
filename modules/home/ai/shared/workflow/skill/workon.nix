@@ -43,7 +43,7 @@ in
      4. Extract the latest handoff comment if present.
      5. If `fj` does not return usable comment text, say that clearly and continue from issue body + PR state + branch state.
      6. Check for an open or merged PR related to the issue branch.
-     7. Check the current branch and working tree state. A merge or rebase left in flight — unmerged paths, conflict markers, a `REBASE_HEAD` — is the first thing to finish: call the Skill tool with `resolving-merge-conflicts` before any implementation work.
+     7. Check the current branch and working tree state. A merge, rebase, or cherry-pick left in flight — unmerged paths, conflict markers, a `REBASE_HEAD` — is the first thing to finish: call the Skill tool with `resolving-merge-conflicts` before any implementation work. Have it stop with the resolution staged, then ask the user to approve or run the command that finishes the operation; implementation starts once nothing is in flight.
      8. Summarize:
         - issue
         - handoff status
