@@ -1,9 +1,9 @@
 # Forgejo Actions through fj-ex; issues, pull requests and comments go through
-# fj. The token comes from the wrapper in modules/home/tools/fj-ex, which is
-# why the skill never mentions one.
+# fj. The token comes from the host-keyed keys.json that
+# modules/home/tools/fj-ex renders, which is why the skill never mentions one.
 {
   name = "forgejo-ci";
-  version = "1.0.0";
+  version = "1.0.1";
   description = "Forgejo Actions CI through `fj-ex`: read run and job logs, explain a failed run, rerun or cancel it, wait for the result. Use when given a Forgejo `/actions/runs/` URL, when a push or pull request check fails on Forgejo, or when asked to restart CI.";
   allowed-tools = [
     "Bash"
@@ -24,6 +24,10 @@
     https://<host>/<owner>/<repo>/actions/runs/<run>/jobs/<job>/attempt/<attempt>
     --repo <host>/<owner>/<repo> --run-index <run> --job-index <job> --attempt <attempt>
     ```
+
+    `<host>` must be this user's Forgejo server: `forgejo.pyn.ru`, or the
+    host of a Forgejo remote in `git remote -v`. For a URL on any other host,
+    stop and ask before running a command against it.
 
     `--run-index` is the run number shown in the web URL. `--job-index` counts
     from 0. `--attempt` defaults to the latest attempt. With no URL, take host
