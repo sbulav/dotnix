@@ -48,10 +48,9 @@ let
     "fj-ex actions trigger *"
   ];
   # fj mutations that are hard to undo. `-R <remote>` sits between the group
-  # and the subcommand, hence the second pattern of each pair.
+  # and the subcommand, hence the second pattern of each pair. `fj pr merge`
+  # is allowed on purpose.
   forgejoMutationAsk = [
-    "fj pr merge *"
-    "fj pr * merge *"
     "fj milestone delete *"
     "fj milestone * delete *"
     "fj repo labels delete *"
@@ -147,7 +146,7 @@ in
       "Bash(git show *)"
       "Bash(git branch *)"
       "Bash(git remote *)"
-      # Forgejo via fj — merges and deletes ask (forgejoMutationAsk)
+      # Forgejo via fj — deletes ask (forgejoMutationAsk)
       "Bash(fj issue *)"
       "Bash(fj pr *)"
       "Bash(fj milestone *)"
