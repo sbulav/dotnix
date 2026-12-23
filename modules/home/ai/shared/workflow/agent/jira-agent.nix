@@ -15,10 +15,6 @@
   permission = {
     edit = "deny";
     webfetch = "deny";
-    bash = {
-      "*" = "allow";
-      "jira *" = "allow";
-    };
   };
 
   system_prompt = ''

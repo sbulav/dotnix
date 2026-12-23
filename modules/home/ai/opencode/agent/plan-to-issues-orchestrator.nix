@@ -19,15 +19,6 @@ in
   permission = {
     edit = "deny";
     webfetch = "deny";
-    bash = {
-      "*" = "allow";
-      "git status" = "allow";
-      "git branch --show-current" = "allow";
-      "git remote *" = "allow";
-      "git log *" = "allow";
-      "fj issue *" = "allow";
-      "fj repo labels *" = "allow";
-    };
   };
 
   system_prompt = workflow.content;

@@ -19,16 +19,8 @@ in
     edit = "deny";
     webfetch = "deny";
     bash = {
-      "*" = "allow";
-      "git status" = "allow";
-      "git diff *" = "allow";
-      "git log *" = "allow";
-      "git branch --show-current" = "allow";
-      "git remote *" = "allow";
       "git add *" = "ask";
       "git commit *" = "ask";
-      "fj issue *" = "allow";
-      "fj pr *" = "allow";
     };
   };
 

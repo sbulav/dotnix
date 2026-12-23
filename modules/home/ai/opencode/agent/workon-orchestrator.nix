@@ -18,20 +18,11 @@ in
   permission = {
     webfetch = "deny";
     bash = {
-      "*" = "allow";
-      "git status" = "allow";
-      "git diff *" = "allow";
-      "git log *" = "allow";
-      "git branch --show-current" = "allow";
-      "git remote *" = "allow";
       "git add *" = "ask";
       "git checkout *" = "ask";
       "git commit *" = "deny";
       "git push *" = "deny";
       "git reset *" = "deny";
-      "fj issue *" = "allow";
-      "fj pr *" = "allow";
-      "jira issue view *" = "allow";
     };
   };
 

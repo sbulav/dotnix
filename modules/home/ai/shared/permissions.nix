@@ -195,23 +195,20 @@ in
   // toPermissionMap "ask" opencodeMcpWriteAsk;
 
   # Reusable per-agent fragments for opencode agent definitions.
+  #
+  # opencode appends an agent's rules to the global ones and the last match
+  # wins, so an agent block lists only what it tightens. An "allow" there,
+  # "*" above all, silently cancels the global ask and deny rules.
   opencodeAgents = {
-    # Read-and-commit agents (committer, nix-expert): git allowed but the
-    # history-rewriting and remote-touching ops gated or denied.
+    # Read-and-commit agents (committer, nix-expert): staging and amending
+    # ask, history rewriting is denied; `git push` asks globally.
     gitCareful = {
       edit = "deny";
       webfetch = "deny";
       bash = {
-        "*" = "allow";
-        "git status" = "allow";
-        "git diff *" = "allow";
-        "git log *" = "allow";
         "git add *" = "ask";
-        "git restore --staged *" = "allow";
-        "git commit -m *" = "allow";
         "git commit --amend *" = "ask";
         "git tag -a * -m *" = "ask";
-        "git push *" = "ask";
         "git rebase *" = "deny";
         "git reset *" = "deny";
         "rm -rf *" = "deny";

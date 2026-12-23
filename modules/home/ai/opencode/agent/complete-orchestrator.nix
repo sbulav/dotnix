@@ -19,14 +19,7 @@ in
     edit = "deny";
     webfetch = "deny";
     bash = {
-      "*" = "allow";
-      "git status" = "allow";
-      "git branch --show-current" = "allow";
-      "fj issue *" = "allow";
-      "fj pr *" = "allow";
-      "fj milestone *" = "allow";
       "git branch -d *" = "ask";
-      "git push origin --delete *" = "ask";
     };
   };
 

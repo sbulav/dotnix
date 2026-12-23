@@ -17,12 +17,6 @@
   permission = {
     edit = "allow";
     webfetch = "deny";
-    bash = {
-      "*" = "allow";
-      "git status" = "allow";
-      "git diff *" = "allow";
-      "git log *" = "allow";
-    };
   };
 
   system_prompt = ''

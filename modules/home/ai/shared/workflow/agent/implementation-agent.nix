@@ -16,11 +16,6 @@
   permission = {
     webfetch = "deny";
     bash = {
-      "*" = "allow";
-      "git status" = "allow";
-      "git diff *" = "allow";
-      "git log *" = "allow";
-      "git branch --show-current" = "allow";
       "git add *" = "ask";
       "git commit *" = "deny";
       "git push *" = "deny";

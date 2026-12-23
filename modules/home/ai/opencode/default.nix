@@ -180,15 +180,16 @@ let
 
   # Convert tools attrset to YAML format
   # tools: attrset of name -> enabled -> string
+  # Only disabled tools are emitted. opencode reads `<tool>: true` as an
+  # "allow everything" permission rule placed after the global ones, so it
+  # would cancel the global bash ask/deny rules and the ask on `.env` reads.
   toolsToYaml =
     tools:
-    if tools == { } then
-      ""
-    else
-      let
-        toolLines = lib.mapAttrsToList (name: enabled: "  ${name}: ${builtins.toJSON enabled}") tools;
-      in
-      "tools:\n" + lib.concatStringsSep "\n" toolLines;
+    let
+      disabled = lib.filterAttrs (_: enabled: !enabled) tools;
+      toolLines = lib.mapAttrsToList (name: _: "  ${name}: false") disabled;
+    in
+    if disabled == { } then "" else "tools:\n" + lib.concatStringsSep "\n" toolLines;
 
   # Convert permissions attrset to YAML format
   # permission: attrset of name -> value or subattrset -> string
