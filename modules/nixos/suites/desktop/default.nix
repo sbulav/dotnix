@@ -28,8 +28,6 @@ in
       apps = {
         firefox = enabled;
         imv = enabled;
-        feh = disabled;
-        slack = disabled;
         zoom-us = disabled;
         telegram = disabled;
         mpv = enabled;

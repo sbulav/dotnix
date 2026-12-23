@@ -287,13 +287,10 @@ let
       # The noctalia addon owns launcher/clipboard/session — the binds
       # dispatch to its IPC, same pattern as the screenshot addon read below.
       noctaliaOwned = config.custom.desktop.addons.noctalia.enable;
-      wlrWhichKeyEnabled = config.custom.desktop.addons."wlr-which-key".enable;
 
       appBindings =
-        optionalString (kb.menu != null && (noctaliaOwned || wlrWhichKeyEnabled)) ''
-          ${mkBind mainMod kb.menu "Open command menu" (
-            if noctaliaOwned then "exec, noctalia-menu" else "exec, wlr-which-key"
-          )}
+        optionalString (kb.menu != null && noctaliaOwned) ''
+          ${mkBind mainMod kb.menu "Open command menu" "exec, noctalia-menu"}
         ''
         + optionalString (kb.terminal != null) ''
           ${mkBind mainMod kb.terminal "Open terminal" "exec, wezterm"}
