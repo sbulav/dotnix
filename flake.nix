@@ -50,6 +50,11 @@
     # nixpkgs-unstable + crane for the raylib/bindgen build.
     woomer.url = "github:sbulav/woomer";
 
+    superwhisper = {
+      url = "github:superultrainc/superwhisper-linux-releases";
+      inputs.nixpkgs.follows = "unstable";
+    };
+
     # Herdr: terminal multiplexer for AI coding agents.
     herdr = {
       url = "github:herdrdev/herdr/v0.9.5";

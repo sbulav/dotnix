@@ -25,7 +25,7 @@
 -- @PW_CAT@ / @PACTL@ / @OD@ / @GAWK@ are store paths substituted by Nix.
 
 local PACTL = "@PACTL@"
-local VOXTYPE = "@VOXTYPE@"
+local SUPERWHISPER = "@SUPERWHISPER@"
 
 -- Baked by Nix as a Luau-escaped literal — the same value akg-mic-ctl greps
 -- for, and deliberately not a GUI-editable setting (see plugin.toml).
@@ -343,9 +343,10 @@ paint(true)
 
 -- Follow the daemon rather than the key: toggle, timeout and cancellation
 -- can all end a recording without a push-to-talk release.
-if VOXTYPE ~= "" then
-  noctalia.runStream("exec " .. VOXTYPE .. " status --follow --format text", function(line)
-    local state = noctalia.string.trim(line)
+if SUPERWHISPER ~= "" then
+  noctalia.runStream("exec " .. SUPERWHISPER .. " status --bar --follow", function(line)
+    local bar = noctalia.json.decode(line)
+    local state = bar and bar.class
     local active = if state == "recording" or state == "transcribing" then state else nil
     if active ~= dictation then
       dictation = active

@@ -119,31 +119,6 @@ in
     };
 
     apps = {
-      voxtype = {
-        enable = true;
-        # Whisper over Parakeet: Parakeet v3 language-detects per utterance
-        # and has no constraint option, so short English clips get
-        # transliterated into Russian ("can you hear me" -> "Каню Хирми").
-        # Whisper's constrained auto-detect pins detection to en/ru, and
-        # large-v3-turbo on the 5070 (Vulkan) is roughly Parakeet speed.
-        engine = "whisper";
-        language = [
-          "en"
-          "ru"
-        ];
-        # Same chord the old whisper-dictation evdev daemon used.
-        pushToTalkBind = "ALT + slash";
-        toggleBind = "SUPER + CONTROL + X";
-        # Noctalia's mic meter shows recording and transcription progress.
-        settings = {
-          osd.enabled = false;
-          output.notification.on_transcription = false;
-        };
-        # Direct wtype text synthesis breaks with Colemak/Cyrillic and drops
-        # characters in Electron. Paste mode transfers the text atomically;
-        # its Ctrl-Shift-V chord uses CLIPBOARD in both WezTerm and Obsidian.
-        outputMode = "paste";
-      };
       obsidian = {
         enable = true;
         syncEngine = enabled;
@@ -201,6 +176,8 @@ in
       };
     };
   };
+
+  services.superwhisper.enable = true;
 
   # env_credentials now handled by commonSecrets.enableCredentials = true
   home.stateVersion = "25.11";

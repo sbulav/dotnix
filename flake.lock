@@ -412,6 +412,7 @@
         "noctalia": "noctalia",
         "snowfall-lib": "snowfall-lib",
         "sops-nix": "sops-nix",
+        "superwhisper": "superwhisper",
         "unstable": "unstable",
         "wallpapers-nix": "wallpapers-nix",
         "woomer": "woomer"
@@ -485,6 +486,26 @@
       "original": {
         "owner": "Mic92",
         "repo": "sops-nix",
+        "type": "github"
+      }
+    },
+    "superwhisper": {
+      "inputs": {
+        "nixpkgs": [
+          "unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797974308,
+        "narHash": "sha256-enVGccb0IdxbRV6I46teh60u3rnVOlN6Zo4kBbecuIc=",
+        "owner": "superultrainc",
+        "repo": "superwhisper-linux-releases",
+        "rev": "3c5dcd760afa84edfbb62b7ea8ac9dad4af36885",
+        "type": "github"
+      },
+      "original": {
+        "owner": "superultrainc",
+        "repo": "superwhisper-linux-releases",
         "type": "github"
       }
     },
