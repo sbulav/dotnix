@@ -477,7 +477,7 @@ in
     # phones): the routers forward *every* Google-service connection here
     # because an IP list cannot tell www.google.com from www.youtube.com
     # (shared front ends). sing-box can: it sniffs the SNI/Host and sends
-    # only the DPI-blocked YouTube names to the exit, the rest direct.
+    # selected service names to the exit, the rest direct.
     # Android's connectivity checks (connectivitycheck.gstatic.com,
     # www.google.com/generate_204) and push (mtalk) thus no longer ride
     # the VLESS tunnel, which is what made phones drop Wi-Fi when an exit
@@ -813,6 +813,13 @@ in
                 # the domain rules below can catch RU sites before the
                 # geoip fallback.
                 { action = "sniff"; }
+                # Direct Claude traffic must never fall through to direct
+                # egress. Explicit HTTP/SOCKS clients still use the exit.
+                {
+                  inbound = [ "transparent" ];
+                  domain_suffix = lib.custom.dns.claudeDomains;
+                  action = "reject";
+                }
                 {
                   domain_suffix = [
                     "sbulav.ru"
@@ -847,11 +854,20 @@ in
                 outbound = "exit";
               }
               ++ [
+                # Voice can fall back from UDP 3478 to TLS on an IP without SNI.
+                # Refresh this snapshot with the router voice list.
+                {
+                  inbound = [ "transparent" ];
+                  ip_cidr =
+                    map (p: p.ipv4Prefix)
+                      (builtins.fromJSON (builtins.readFile ./chatgpt-voice.json)).prefixes;
+                  outbound = "exit";
+                }
                 # Selected service names use the exit; other intercepted
                 # destinations keep their direct route.
                 {
                   inbound = [ "transparent" ];
-                  domain_suffix = cfg.transparent.proxyDomains;
+                  domain_suffix = cfg.transparent.proxyDomains ++ lib.custom.dns.openaiDomains;
                   outbound = "exit";
                 }
                 {

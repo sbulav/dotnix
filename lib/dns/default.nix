@@ -47,17 +47,46 @@ let
     "grafana"
     "sing-box-beez"
   ];
-  # YouTube video comes from googlevideo.com cache nodes outside Google's
-  # published ranges. The home router (HNetZ) adds every googlevideo answer
-  # it forwards to an address list it proxies via zanoza (homelab
-  # mikrotik/home-youtube-proxy.rsc), so both resolvers must ask it: home
-  # clients use either one.
+  # Both AdGuards query both MikroTiks in parallel for these names.
+  # Each router learns the returned IPs for its own transparent proxy.
+  openaiDomains = [
+    "chatgpt.com"
+    "openai.com"
+    "oaistatic.com"
+    "oaiusercontent.com"
+    "oaistatsig.com"
+    "openaimerge.com"
+    "chat.com"
+    "sora.com"
+    "oai.com"
+    "openaiapi-site.azureedge.net"
+    "openaipublic.blob.core.windows.net"
+    "openaiassets.blob.core.windows.net"
+    "chatgpt.livekit.cloud"
+    "cdn.workos.com"
+    "forwarder.workos.com"
+    "frontend-apps-multi-region.workos.com"
+    "images.workoscdn.com"
+    "setup.workos.com"
+    "workos.imgix.net"
+  ];
+  # Also intercept Claude downloads and assets on shared CDNs. Only the
+  # transparent inbound rejects these names, so explicit proxies still work.
+  claudeDomains = [
+    "anthropic.com"
+    "claude.ai"
+    "claude.com"
+    "claudeusercontent.com"
+    "claudeassets.com"
+  ];
+  proxyZones = lib.concatStringsSep "/" ([ "googlevideo.com" ] ++ openaiDomains ++ claudeDomains);
   # TMDB's image CDN (BunnyCDN) geo-answers Russian resolvers (Yandex,
   # Cloudflare's local PoP) with 127.0.0.1, yet its edges serve this uplink
   # fine; browsers load Radarr Discover posters straight from it. Quad9 over
   # DoH answers with a real edge.
   domainUpstreams = [
-    "[/googlevideo.com/]192.168.92.1"
+    "[/${proxyZones}/]192.168.92.1"
+    "[/${proxyZones}/]192.168.89.1"
     "[/image.tmdb.org/]https://dns.quad9.net/dns-query"
   ];
 in
@@ -69,6 +98,8 @@ in
       resolvers
       ingress
       domainUpstreams
+      openaiDomains
+      claudeDomains
       ;
     resolvedSettings = {
       DNS = lib.concatStringsSep " " resolvers;
