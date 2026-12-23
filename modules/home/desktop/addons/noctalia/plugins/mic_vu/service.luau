@@ -20,11 +20,12 @@
 -- Published state (widget.luau watches it for the tooltip):
 --   vu = { status = "ok" | "muted" | "nosrc", level = 0..1,
 --          db = peak dBFS of the last emitted window (-60..0) | nil,
---          gain = source volume % | nil }
+--          gain = source volume % | nil, dictation = "recording" | "transcribing" | nil }
 --
 -- @PW_CAT@ / @PACTL@ / @OD@ / @GAWK@ are store paths substituted by Nix.
 
 local PACTL = "@PACTL@"
+local VOXTYPE = "@VOXTYPE@"
 
 -- Baked by Nix as a Luau-escaped literal — the same value akg-mic-ctl greps
 -- for, and deliberately not a GUI-editable setting (see plugin.toml).
@@ -169,7 +170,6 @@ local function liveFace(level)
       pal.needle,
       NEEDLE_W
     )
-    .. "</svg>"
 end
 
 local function mutedFace()
@@ -180,14 +180,13 @@ local function mutedFace()
       '<line x1="9" y1="20" x2="35" y2="2" stroke="%s" stroke-width="2.6" stroke-linecap="round"/>',
       pal.mute
     )
-    .. "</svg>"
 end
 
 local function nosrcFace()
   -- dashes of ~one stroke width: reads as "absent / placeholder", the same
   -- idiom as a disconnected-device outline. 8 dashes + 7 gaps = 42.4, the
   -- quarter-circle arc length (27 * pi / 2), so it ends on a whole dash.
-  return SVG_OPEN .. arc(0, 1, pal.idle, 0.6, ' stroke-dasharray="3.2 2.4"') .. "</svg>"
+  return SVG_OPEN .. arc(0, 1, pal.idle, 0.6, ' stroke-dasharray="3.2 2.4"')
 end
 
 -- ---------------------------------------------------------------------------
@@ -199,6 +198,7 @@ local gain = nil -- volume % from get-source-volume
 local level = 0
 local db = nil
 local status = "nosrc"
+local dictation = nil
 
 local dataDir = noctalia.pluginDataDir()
 local svgPath = dataDir and (dataDir .. "/vu.svg") or nil
@@ -217,12 +217,21 @@ local function writeFace(svg)
 end
 
 local function currentFace()
+  local face
   if status == "muted" then
-    return mutedFace()
+    face = mutedFace()
   elseif status == "nosrc" then
-    return nosrcFace()
+    face = nosrcFace()
+  else
+    face = liveFace(level)
   end
-  return liveFace(level)
+  -- The lower right corner stays clear of the needle even at full scale.
+  if dictation == "recording" then
+    face ..= string.format('<circle cx="39" cy="17" r="4" fill="%s"/>', pal.red)
+  elseif dictation == "transcribing" then
+    face ..= string.format('<path d="M35 13H43L35 21H43Z" fill="%s"/>', pal.needle)
+  end
+  return face .. "</svg>"
 end
 
 -- Luau-side twin of gawk's confirm frame. The widget's file watcher drops a
@@ -241,7 +250,7 @@ local function paint(confirm)
 end
 
 local function publish()
-  noctalia.state.set("vu", { status = status, level = level, db = db, gain = gain })
+  noctalia.state.set("vu", { status = status, level = level, db = db, gain = gain, dictation = dictation })
 end
 
 -- Recompute status from the merged state; repaint only on an actual change
@@ -331,6 +340,20 @@ end
 readPalette()
 publish()
 paint(true)
+
+-- Follow the daemon rather than the key: toggle, timeout and cancellation
+-- can all end a recording without a push-to-talk release.
+if VOXTYPE ~= "" then
+  noctalia.runStream("exec " .. VOXTYPE .. " status --follow --format text", function(line)
+    local state = noctalia.string.trim(line)
+    local active = if state == "recording" or state == "transcribing" then state else nil
+    if active ~= dictation then
+      dictation = active
+      publish()
+      paint(true)
+    end
+  end)
+end
 
 -- LC_ALL=C keeps gawk's printf decimal point a dot regardless of locale.
 local captureCmd = "MATCH=" .. quotedMatch .. "\n" .. [[

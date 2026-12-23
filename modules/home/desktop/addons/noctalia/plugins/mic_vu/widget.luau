@@ -16,18 +16,12 @@ noctalia.setUpdateInterval(5000)
 
 local vu = noctalia.state.get("vu") or { status = "nosrc", level = 0 }
 
-local function gainRow(rows)
-  if vu.gain ~= nil then
-    table.insert(rows, { key = "Gain", value = string.format("%d%%", vu.gain) })
-  end
-  return rows
-end
-
 local function refreshTooltip()
+  local rows
   if vu.status == "muted" then
-    barWidget.setTooltip(gainRow({ { key = "Microphone", value = "muted" } }))
+    rows = { { key = "Microphone", value = "muted" } }
   elseif vu.status == "nosrc" then
-    barWidget.setTooltip({ { key = "Microphone", value = "not found" } })
+    rows = { { key = "Microphone", value = "not found" } }
   else
     -- Peak of the last emitted 125 ms window, not the needle: the needle is
     -- ballistic-smoothed, the peak is what decides clipping. gawk floors it
@@ -40,11 +34,18 @@ local function refreshTooltip()
     else
       peak = string.format("%.1f dBFS", vu.db)
     end
-    barWidget.setTooltip(gainRow({
+    rows = {
       { key = "Microphone", value = "live" },
       { key = "Peak", value = peak },
-    }))
+    }
   end
+  if vu.gain ~= nil then
+    table.insert(rows, { key = "Gain", value = string.format("%d%%", vu.gain) })
+  end
+  if vu.dictation ~= nil then
+    table.insert(rows, { key = "Dictation", value = vu.dictation })
+  end
+  barWidget.setTooltip(rows)
 end
 
 local dataDir = noctalia.pluginDataDir()

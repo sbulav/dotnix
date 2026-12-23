@@ -133,6 +133,12 @@ in
         ];
         # Same chord the old whisper-dictation evdev daemon used.
         pushToTalkBind = "ALT + slash";
+        toggleBind = "SUPER + CONTROL + X";
+        # Noctalia's mic meter shows recording and transcription progress.
+        settings = {
+          osd.enabled = false;
+          output.notification.on_transcription = false;
+        };
         # Direct wtype text synthesis breaks with Colemak/Cyrillic and drops
         # characters in Electron. Paste mode transfers the text atomically;
         # its Ctrl-Shift-V chord uses CLIPBOARD in both WezTerm and Obsidian.

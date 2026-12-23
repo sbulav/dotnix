@@ -28,6 +28,10 @@ let
   # protects the substituteInPlace command line, not the target syntax. A
   # regex like AKG\.C44 would otherwise parse as a bad escape sequence.
   luauSourceMatch = escape [ "\\" "\"" ] cfg.micVuMeter.sourceMatch;
+  voxtype = config.custom.apps.voxtype;
+  voxtypeBin = optionalString (
+    cfg.micVuMeter.enable && voxtype.enable
+  ) "${voxtype.package}/bin/voxtype";
   pluginSource = pkgs.runCommand "noctalia-plugins-dotnix" { } ''
     mkdir -p $out
     cp -r ${./plugins/mic_vu} $out/mic_vu
@@ -39,6 +43,7 @@ let
       --replace-fail '@PAVUCONTROL@' '${pkgs.pavucontrol}/bin/pavucontrol'
     substituteInPlace $out/mic_vu/service.luau \
       --replace-fail '@SOURCE_MATCH@' ${escapeShellArg luauSourceMatch} \
+      --replace-fail '@VOXTYPE@' '${voxtypeBin}' \
       --replace-fail '@PW_CAT@' '${pkgs.pipewire}/bin/pw-cat' \
       --replace-fail '@PACTL@' '${pkgs.pulseaudio}/bin/pactl' \
       --replace-fail '@OD@' '${pkgs.coreutils}/bin/od' \
