@@ -111,7 +111,6 @@ in
     };
 
     ai = {
-      antigravity = enabled;
       opencode = enabled;
       claude = enabled;
       codex = enabled;

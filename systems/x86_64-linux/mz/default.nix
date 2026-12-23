@@ -179,8 +179,8 @@ in
   # the root password every time a recording starts.
   programs.gpu-screen-recorder.enable = true;
 
-  # Vendor-installed, self-updating generic binaries (Antigravity's
-  # /usr/local/bin/agy) need a real /lib64 loader instead of the stub-ld.
+  # Generic binaries fetched outside Nix (npm-installed CLIs such as biome,
+  # the Codex runtime bundle) need a real /lib64 loader instead of the stub-ld.
   programs.nix-ld.enable = true;
 
   # Suites managed by nix, see suites by home-manager in homes

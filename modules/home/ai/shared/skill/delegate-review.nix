@@ -3,7 +3,7 @@ let
 in
 {
   name = "delegate-review";
-  version = "2.3.0";
+  version = "2.4.0";
   description = "Review PRs with independent model lenses, verify findings, and produce a fix plan. Use for PR review, review batches, or a second opinion on correctness, specification, or security.";
   "argument-hint" = "[PR number(s), or open]";
   "user-invocable" = true;
@@ -67,7 +67,7 @@ in
 
     ${routing}
 
-    ## Review lanes (2026-11-30)
+    ## Review lanes (2026-12-23)
 
     Fill each reviewer slot from the cheapest tier that has a reachable lane
     in a family other than the author's; descend a tier when the upper one
@@ -77,19 +77,13 @@ in
     1. Free: `hhdev-glm5-fp8/zai-org/GLM-5.3-Flash` via OpenCode (Zhipu,
        262k deployed context, thinks by default). Default first reviewer for a diff
        that fits its window.
-    2. Subscription, via `agy`: `gemini-4-hydrogen-high` is the default
-       reviewer for correctness, spec/architecture and large diffs; use
-       `-medium` for a fast pass and `-xhigh` for a risky diff (about twice
-       the time; it finds more edge cases). `gemini-3.8-flash-high` is the
-       fallback: on 2026-11-30 probes it matched Hydrogen's recall at 2-4x
-       the time and up to 3x the tokens.
-       `claude-opus-4-6-thinking` / `claude-sonnet-4-6` add independence only
-       for a non-Claude author. `gpt-oss-120b-medium` gathers evidence only.
-    3. Cheap metered: `hhdev-anthropic/claude-haiku-5-5` for bounded,
-       low-risk evidence gathering when the author is not Anthropic. Public
+    2. Cheap metered: `hhdev-google/gemini-4-hydrogen` via OpenCode for
+       correctness, spec/architecture and diffs too large for GLM.
+       `hhdev-anthropic/claude-haiku-5-5` for bounded, low-risk evidence
+       gathering when the author is not Anthropic. Haiku's public
        input/output rates are $0.10/$0.50 per Mtok up to 100k prompt tokens,
        $0.50/$2.50 above that. Verify findings; this is not a security verdict.
-    4. Metered strong: Grok 4.7 for another family, GPT-6.2 Sol/Sonnet 5.5,
+    3. Metered strong: Grok 4.7 for another family, GPT-6.2 Sol/Sonnet 5.5,
        then Astra/Opus 5.5. Grok's public input/output rates are $2/$6 per Mtok
        below 200k prompt tokens and $4/$12 at or above it; no hhdev discount
        is verified. Security lenses and tie-breaks use Sol/Sonnet or stronger.
@@ -98,29 +92,8 @@ in
     independent of OpenAI but not another Claude author; Grok adds a third
     non-OpenAI/non-Anthropic family at the metered tier.
     Their findings are candidates: the parent verification below is what
-    makes them safe to report. Record a tier 1-3 "no findings" on a risky
+    makes them safe to report. Record a tier 1-2 "no findings" on a risky
     area as thinner coverage in residual risks.
-
-    Antigravity dispatch: run `agy models` once per run to confirm IDs.
-    Headless agy writes files freely (`--mode plan` included) and auto-denies
-    every shell command, ending the turn with an empty response. So give it
-    a disposable detached worktree at the head SHA, and put the merge-base
-    diff (`git diff base...head > .scratch/review-unique/diff.patch`) beside
-    the brief; the brief says to use file reading only. Headless agy has no
-    directory-listing or search tool, so the brief names every file to
-    read: the changed files plus their callers (`rg -l <symbol>`). From the
-    worktree root (the agy workspace):
-
-    ```bash
-    agy --model gemini-4-hydrogen-high --output-format json \
-      --print-timeout 900s \
-      -p "Read .scratch/review-unique/brief.md and complete only the assigned review."
-    ```
-
-    `-p` takes the prompt as its value, so it goes last. A `status` other than
-    `SUCCESS`, an empty `response`, or a `denied_actions` entry is a failed
-    review. Afterwards `git status` in that worktree must be clean apart
-    from the scratch directory; then remove the worktree.
 
     ## Reviewer brief extension
 

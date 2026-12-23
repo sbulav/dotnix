@@ -44,11 +44,6 @@
       Trial reasoning/coding lane: `hhdev-google/gemini-4-argon`; verify
       representative tasks before promoting it. `hhdev-google/gemini-4-carbon`
       is configured but untested.
-    - Antigravity (`agy`, subscription, not OpenCode): bare IDs such as
-      `gemini-4-hydrogen-high`, `gemini-3.8-flash-high`,
-      `claude-opus-4-6-thinking`, `claude-sonnet-4-6`; list with `agy models`.
-      Effort is the ID suffix (Hydrogen: `-low` to `-xhigh`), or pass a base
-      ID with `--effort <level>`.
     - Gateway OpenAI fallback: `hhdev-openai/gpt-6.2-sol` or
       `hhdev-openai/gpt-6.2-astra`.
       Existing `openai/gpt-6.1-sol`, `openai/gpt-6-sol`, `openai/gpt-5.6-sol`,
@@ -83,9 +78,6 @@
       use supported `sonnet`/`opus`/`haiku` selectors, checking resolved versions.
       Sonnet 5.5 needs Claude Code >= 2.1.284; Opus 5.5 >= 2.1.280.
       Use OpenCode for another provider or the self-hosted lane.
-    - Antigravity CLI: `agy --model <bare-id> -p "<prompt>"` runs one
-      non-interactive session in the current directory. The `agy` wrapper sets the corporate
-      proxy; invoke it by name so that wrapper is the one resolved.
     - OpenCode: use its task tool for an appropriate existing subagent, or
       `opencode run` for explicit model selection and isolated sessions.
     - ChatGPT Work / Codex app: use exposed native collaboration tools when
