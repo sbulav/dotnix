@@ -88,7 +88,6 @@ in
           sessionName = "default";
         };
         woomer = enabled;
-        kitty = disabled;
         wezterm = {
           enable = true;
           # Native Wayland deadlocks after noctalia powers all outputs off.
