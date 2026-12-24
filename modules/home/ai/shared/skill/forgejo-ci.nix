@@ -3,7 +3,7 @@
 # modules/home/tools/fj-ex renders, which is why the skill never mentions one.
 {
   name = "forgejo-ci";
-  version = "1.0.1";
+  version = "1.1.0";
   description = "Forgejo Actions CI through `fj-ex`: read run and job logs, explain a failed run, rerun or cancel it, wait for the result. Use when given a Forgejo `/actions/runs/` URL, when a push or pull request check fails on Forgejo, or when asked to restart CI.";
   allowed-tools = [
     "Bash"
@@ -61,15 +61,13 @@
 
     ## Rerun or cancel
 
-    A rerun or cancel changes shared CI, so the user approves each one.
-
-    1. Show the request with `--dry-run`:
-       `fj-ex actions rerun --repo <target> --run-index <run> --failed-only --dry-run`
-       (`--job-index <job>` reruns one job; without either flag the whole run
-       restarts). `fj-ex actions cancel` takes the same target flags.
-    2. After the user approves, run the same command without `--dry-run`. A
-       rerun adds a new attempt under the same run index.
-    3. Wait for the outcome:
+    1. For a requested rerun, run
+       `fj-ex actions rerun --repo <target> --run-index <run> --failed-only`
+       directly. Use `--job-index <job>` instead for one job, or omit both
+       flags for a full rerun. A rerun adds an attempt to the same run.
+       For cancellation, show `fj-ex actions cancel --repo <target> --run-index <run> --dry-run`
+       and get approval before repeating it without `--dry-run`.
+    2. Wait for the outcome:
        `fj-ex actions wait --repo <target> --run-index <run> --timeout 30m`,
        then list the jobs again. Done when you have reported each job's final
        status, and the failure explanation above for any that failed again.

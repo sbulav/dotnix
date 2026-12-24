@@ -16,11 +16,9 @@
   permission = {
     webfetch = "deny";
     bash = {
-      "git add *" = "ask";
       "git commit *" = "deny";
       "git push *" = "deny";
       "git reset *" = "deny";
-      "git checkout *" = "ask";
     };
   };
 

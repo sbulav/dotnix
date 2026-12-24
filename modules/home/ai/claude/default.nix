@@ -76,6 +76,16 @@ let
                 exit 2
               fi
 
+              # A blanket Bash(git push *) ask would override the exact allows.
+              case "$cmd" in
+                ${lib.concatMapStringsSep "|" lib.escapeShellArg registry.permissions.routinePush}) ;;
+                *)
+                  if printf '%s\n' "$cmd" | grep -qE '(^|[;&|()][[:space:]]*)[[:space:]]*git[[:space:]]+push([[:space:]]|$)'; then
+                    echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"Confirm the push destination, options and refspec."}}'
+                  fi
+                  ;;
+              esac
+
               exit 0
             '';
           }

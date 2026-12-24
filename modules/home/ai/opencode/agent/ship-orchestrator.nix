@@ -18,10 +18,6 @@ in
   permission = {
     edit = "deny";
     webfetch = "deny";
-    bash = {
-      "git add *" = "ask";
-      "git commit *" = "ask";
-    };
   };
 
   system_prompt = workflow.content;

@@ -3,7 +3,7 @@ let
 in
 {
   name = "ship";
-  version = "1.3.0";
+  version = "1.3.1";
   description = "Prepare commit and PR for the current issue branch. Posts handoff before commit and PR approval gates.";
   "disable-model-invocation" = true;
   allowed-tools = [
@@ -25,7 +25,9 @@ in
      - Post `AI-HANDOFF` before asking for PR approval.
      - Ask before `git commit`.
      - Ask before `fj pr create`.
-     - Push only when the user asks for it.
+     - Push only when the user asks for it. For the same branch name on
+       `origin`, use `git push origin HEAD` or `git push -u origin HEAD`
+       when setting the upstream. Honor an explicit destination or refspec.
 
     ${forgejo}
 

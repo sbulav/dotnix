@@ -250,7 +250,7 @@ let
     # self-hosted model instead of occupying GLM.
     small_model = "hhdev-gemma4-26b/google/gemma-4-26B-A4B-it";
 
-    permission = registry.permissions.opencode;
+    permissions = registry.permissions.opencode;
 
     disabled_providers = [
       # "openai"

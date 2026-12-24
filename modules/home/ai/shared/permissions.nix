@@ -1,18 +1,7 @@
 # Single source of truth for AI harness permissions.
 #
-# Shared vocabulary first — commands both harnesses gate the same way — then
-# each provider assembles its own dialect from it (claude: allow/ask/deny
-# string lists; opencode: flat glob→decision map). Per-provider deltas are
-# named extras below, kept deliberately visible: they are historical drift,
-# preserved for now; converging opencode to claude's stricter set is a
-# planned follow-up, not a silent side effect of editing this file.
-#
-# Claude ask rules prompt in EVERY permission mode, including
-# --dangerously-skip-permissions, so the claude ask list holds only actions
-# worth a yes/no in a full-yolo run. Ask outranks allow (docs: "a matching
-# ask rule prompts even when a more specific allow rule also matches"), so a
-# catch-all allow with narrower ask rules carves prompts back out — that is
-# how the git fork surface below works.
+# Claude evaluates deny > ask > allow. OpenCode V2 uses the last matching
+# rule, so keep global rules in a list rather than sorting them by glob.
 let
   # --- shared vocabulary: gated identically in both harnesses ---
   destructiveDeny = [
@@ -29,21 +18,29 @@ let
     "set"
     "export -p"
   ];
-  gitDangerousAsk = [
-    "git push *"
-    "git rebase *"
-    "git reset *"
+  # Exact commands only: `git push origin *` also matches deletes, forced
+  # refspecs and options after the remote. Claude's Bash hook uses this list.
+  routinePush = [
+    "git push"
+    "git push origin"
+    "git push origin HEAD"
+    "git push -u origin HEAD"
+    "git push --set-upstream origin HEAD"
+  ];
+  gitAsk = [
+    "git remote add *"
+    "git remote set-url *"
+    "git reset *--hard*"
+    "git reset *--merge*"
+    "git reset *--keep*"
+    "git -* push *"
+    "git -* reset *--hard*"
   ];
   systemMutationAsk = [
-    "chmod *"
     "sudo *"
     "nixos-rebuild *"
-    "rm *"
   ];
-  # Forgejo Actions mutations: rerunning, cancelling or triggering CI acts on
-  # shared infrastructure under the user's token.
   forgejoActionsAsk = [
-    "fj-ex actions rerun *"
     "fj-ex actions cancel *"
     "fj-ex actions trigger *"
   ];
@@ -58,11 +55,6 @@ let
   ];
 
   # --- claude-only extras ---
-  # Git: everything allowed, fork work is the exception. `git push *` is
-  # allowed wholesale; claudeGitForkAsk outranks it and prompts only for
-  # pushing to a URL or wiring a fork remote. A push to a named fork remote
-  # still passes silently — but `git remote add`/`set-url` prompted first,
-  # so a fork enters the repo only through a human checkpoint.
   claudeGitAllow = [
     "git clone *"
     "git fetch *"
@@ -71,43 +63,37 @@ let
     "git commit *"
     "git merge *"
     "git pull *"
-    "git push *"
     "git rebase *"
     "git reset *"
     "git restore *"
     "git stash *"
     "git switch *"
   ];
-  claudeGitForkAsk = [
-    "git remote add *"
-    "git remote set-url *"
-    "git push git@*"
-    "git push ssh://*"
-    "git push https://*"
-    "git push http://*"
-  ];
   claudeFileAllow = [
     "cp *"
     "mv *"
     "chmod *"
   ];
-  # rm and curl stay gated even in yolo: irreversible deletion, and the one
-  # plain-text exfil channel permission rules can usefully watch.
+  commonAsk =
+    gitAsk
+    ++ forgejoActionsAsk
+    ++ forgejoMutationAsk
+    ++ [
+      "rm *"
+      "chown *"
+    ];
   claudeAsk = [
-    "rm *"
     "curl *"
-  ];
-  # System switching is denied, not asked: deny blocks in every mode
-  # (bypass included), so a yolo run cannot even prompt its way through.
-  # AGENTS.md already forbids the agent from switching by hand.
-  claudeMutationDeny = [
-    "sudo *"
-    "nixos-rebuild *"
+    "git push *--force*"
+    "git push *-f"
+    "git push *-f *"
+    "git push *+*"
+    "git push *://*"
+    "git push *git@*"
   ];
   claudeEnvDeny = [ "declare -p *" ];
 
   # --- opencode-only extras ---
-  opencodeAsk = [ "chown *" ];
   # MCP tools that write to Jira/Confluence under the user's token, keyed by
   # opencode's `<server>_<tool>` permission action.
   opencodeMcpWriteAsk = [
@@ -120,18 +106,16 @@ let
   ];
 
   bashify = map (c: "Bash(${c})");
-  toPermissionMap =
-    decision: cmds:
-    builtins.listToAttrs (
-      map (c: {
-        name = c;
-        value = decision;
-      }) cmds
-    );
+  rule = action: effect: resource: { inherit action effect resource; };
+  shellRules = effect: map (rule "shell" effect);
+  scratch = "/tmp/opencode";
 in
 {
+  inherit routinePush;
+
   claude = {
     defaultMode = "auto";
+    additionalDirectories = [ scratch ];
     allow = [
       "Glob"
       "Grep"
@@ -152,7 +136,8 @@ in
       "Bash(fj milestone *)"
       "Bash(fj repo labels *)"
       "Bash(fj whoami*)"
-      # Forgejo Actions via fj-ex — read-only; mutations ask (forgejoActionsAsk)
+      # Forgejo Actions via fj-ex
+      "Bash(fj-ex actions rerun *)"
       "Bash(fj-ex actions runs *)"
       "Bash(fj-ex actions jobs *)"
       "Bash(fj-ex actions logs *)"
@@ -172,27 +157,24 @@ in
       "WebFetch(domain:github.com)"
       "WebFetch(domain:raw.githubusercontent.com)"
     ]
-    ++ bashify (claudeGitAllow ++ claudeFileAllow);
-    ask = bashify (claudeGitForkAsk ++ claudeAsk ++ forgejoActionsAsk ++ forgejoMutationAsk);
-    deny = bashify (destructiveDeny ++ envExposureDeny ++ claudeEnvDeny ++ claudeMutationDeny);
+    ++ bashify (claudeGitAllow ++ routinePush ++ claudeFileAllow);
+    ask = bashify (commonAsk ++ claudeAsk);
+    deny = bashify (destructiveDeny ++ envExposureDeny ++ claudeEnvDeny ++ systemMutationAsk);
   };
 
-  opencode = {
-    edit = "allow";
-    bash = {
-      "*" = "allow";
-    }
-    // toPermissionMap "ask" (
-      gitDangerousAsk ++ systemMutationAsk ++ forgejoActionsAsk ++ forgejoMutationAsk ++ opencodeAsk
-    )
-    // toPermissionMap "deny" (destructiveDeny ++ envExposureDeny);
-    webfetch = "allow";
-    external_directory = {
-      "*" = "ask";
-      "~/.ssh/config" = "allow";
-    };
-  }
-  // toPermissionMap "ask" opencodeMcpWriteAsk;
+  opencode = [
+    (rule "edit" "allow" "*")
+    (rule "webfetch" "allow" "*")
+    (rule "external_directory" "ask" "*")
+    (rule "external_directory" "allow" "~/.ssh/config")
+    (rule "external_directory" "allow" "${scratch}/*")
+    (rule "external_directory" "allow" "/private${scratch}/*")
+    (rule "shell" "allow" "*")
+  ]
+  ++ shellRules "ask" (commonAsk ++ systemMutationAsk ++ [ "git push *" ])
+  ++ shellRules "allow" routinePush
+  ++ shellRules "deny" (destructiveDeny ++ envExposureDeny)
+  ++ map (action: rule action "ask" "*") opencodeMcpWriteAsk;
 
   # Reusable per-agent fragments for opencode agent definitions.
   #
@@ -200,13 +182,12 @@ in
   # wins, so an agent block lists only what it tightens. An "allow" there,
   # "*" above all, silently cancels the global ask and deny rules.
   opencodeAgents = {
-    # Read-and-commit agents (committer, nix-expert): staging and amending
-    # ask, history rewriting is denied; `git push` asks globally.
+    # Read-and-commit agents (committer, nix-expert) don't publish silently.
     gitCareful = {
       edit = "deny";
       webfetch = "deny";
       bash = {
-        "git add *" = "ask";
+        "git push *" = "ask";
         "git commit --amend *" = "ask";
         "git tag -a * -m *" = "ask";
         "git rebase *" = "deny";

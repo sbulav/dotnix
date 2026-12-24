@@ -18,8 +18,6 @@ in
   permission = {
     webfetch = "deny";
     bash = {
-      "git add *" = "ask";
-      "git checkout *" = "ask";
       "git commit *" = "deny";
       "git push *" = "deny";
       "git reset *" = "deny";
