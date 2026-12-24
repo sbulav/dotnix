@@ -12,8 +12,9 @@ Every night the builder:
 2. Resolves the newest inputs with `nix flake update` in that clone
 3. **Freezes a candidate**: the repository tree at `HEAD` plus the updated
    `flake.lock`, copied out of git into an immutable directory
-4. Builds each host from that frozen tree, in the configured order, under a
-   per-host timeout and a total wall-clock budget
+4. Builds all hosts from the synced Git revision with its **committed** lock,
+   then all hosts from the frozen **preview**. Both passes share the total
+   wall-clock budget. Each host gets a fresh timeout in each pass.
 5. Signs every successful closure and publishes it as a result generation
 6. Writes the per-host outcome into the candidate's `status.json` as it goes
 7. Reports and notifies from `ExecStopPost=`, so a timeout or a kill still
@@ -44,9 +45,10 @@ and it consists of two halves:
 | `/var/lib/nix-cache-builder/sources/<candidate-id>/` | the frozen source tree (`git archive HEAD` + the updated `flake.lock`) | **no** |
 | `/var/lib/nix-cache-builder/candidates/<candidate-id>/` | `flake.lock`, `inputs.json`, `metadata.json`, `status.json` | yes, over HTTP |
 
-All four builds run against `path:/var/lib/nix-cache-builder/sources/<id>#…`, so
-a later `git fetch` or `nix flake update` in the clone cannot change what a
-running batch is building.
+The first pass uses `git+file:///var/lib/nix-cache-builder/flake?rev=<source_rev>`
+to ignore the updated working-tree lock. The preview uses
+`path:/var/lib/nix-cache-builder/sources/<id>#…`. Neither pass may update its
+lock during `nix build`.
 
 `/var/lib/nix-cache-builder/current-candidate` holds the id of the candidate the
 current run is working on; the report step reads it after the build has
@@ -60,8 +62,8 @@ finished, however it finished.
   from that same lock. Convenient for `jq`, not authoritative.
 - **`metadata.json`** — `candidate_id`, `source_rev`, `lock_sha256`,
   `flake_repo`, `flake_branch`, `started_at`, `builder_host`.
-- **`status.json`** — the run: `result`, `started_at`, `finished_at`, and a
-  `hosts` object with one entry per host.
+- **`status.json`** — the run: `result`, `started_at`, `finished_at`, `main`
+  (committed builds) and `hosts` (preview builds used by `sys adopt`).
 
 No flake fingerprint is recorded: `nix flake metadata --json path:<dir>` reports
 none for a plain path flake, so there is nothing honest to publish.
@@ -70,7 +72,7 @@ none for a plain path flake, so there is nothing honest to publish.
 
 Per host, in `status.json`:
 
-| `hosts.<name>.state` | meaning |
+| `main.<name>.state` or `hosts.<name>.state` | meaning |
 | --- | --- |
 | `pending` | not started yet |
 | `running` | building right now |
@@ -85,9 +87,9 @@ For the run as a whole:
 | `result` | meaning |
 | --- | --- |
 | `running` | the batch is in flight |
-| `success` | every host succeeded and preparation was clean |
-| `partial` | some hosts succeeded, or preparation was degraded |
-| `failed` | no host succeeded |
+| `success` | both passes succeeded for every host and preparation was clean |
+| `partial` | at least one preview succeeded, but a build failed, was skipped or preparation was degraded |
+| `failed` | no preview succeeded; check `main` separately |
 | `prepare-failed` | the candidate could never be frozen; `prepare_error` says why |
 
 A failed `nix flake update` is *degraded*, not fatal: the committed lock is
@@ -118,7 +120,12 @@ hosts = [ "zanoza" "beez" "mz" ];  # servers before desktops
 
 ## Result generations
 
-A successful build writes
+A signed committed build replaces `/var/cache/nix-builds/<host>-main`.
+The staging link `<host>-main-next` keeps the closure alive until Nix
+registers the permanent root. A failed build or signature leaves the
+previous committed root in place.
+
+A successful preview writes
 
 ```
 /var/cache/nix-builds/<host>-result-<candidate-id>   # this generation (a GC root)
@@ -134,7 +141,8 @@ symlink exactly as they were — yesterday's cached closure stays served.
 
 `nix-cache-cleanup.service` runs hourly and works in passes:
 
-1. Per host, keep the newest `keepGenerations` (default 3) out-links; the
+1. Per host, keep the newest `keepGenerations` preview out-links (10 on beez,
+   module default 3); the
    newest and whatever `<host>-result` points at are never removed.
 2. While the filesystem holding `/nix/store` has less than `minFreeGB` free
    (`df -B1 --output=avail /nix/store`, default 60 GB), release the globally
@@ -244,12 +252,6 @@ mv flake.lock.candidate flake.lock
 - **Your host is not `success` in that candidate.** A `failed`, `timeout` or
   `skipped-budget` host has no closure in the cache; adopting the lock only
   means you build it yourself. `sys adopt` refuses for exactly this reason.
-- **Only `cache.nixos.org` was consulted.** The builds run with
-  `--substituters https://cache.nixos.org`, which *replaces* the resolved
-  substituter list. Paths that came from upstream were re-signed with beez's key
-  and are served from beez, but they were not built there — beez's cache is a
-  mirror plus the locally built remainder, not a proof that anything was
-  compiled.
 - **A local `nix flake update` throws the candidate away.** The moment you
   re-resolve inputs the lock no longer matches what was built, and the closures
   in the cache stop applying. Adopt, rebuild, then update — not the other way
@@ -268,8 +270,8 @@ mv flake.lock.candidate flake.lock
   derivations, a restart trigger and the toplevel itself. None of them compile
   anything; they are substitutions and symlink trees, seconds of work. Every
   package in the closure still comes from beez. Matching the toplevel exactly
-  would mean committing and pushing the candidate lock first, which this
-  workflow deliberately does not do.
+  requires committing and pushing the candidate lock and waiting for the
+  committed pass to build that revision.
 
 ## Resource reservation
 
@@ -428,10 +430,16 @@ sudo rm /tmp/cache-priv-key.pem /tmp/cache-pub-key.pem
 
 ### 4. Enable on the builder
 
+The builder explicitly selects `cache.nixos.org` and, when enabled,
+`noctalia.cachix.org` for both passes. It signs the resulting closures
+whether it compiled the packages or fetched them from upstream.
+
 ```nix
+system.nix.noctaliaCache = true;
 custom.services.nix-cache-builder = {
   enable = true;
   hosts = [ "zanoza" "beez" "mz" ];
+  keepGenerations = 10;
   buildCores = 3;  # four-core machine; leave one for everything else
   cacheServer.enable = true;
   publish.enable = true;
@@ -488,16 +496,36 @@ ls -lh /var/cache/nix-builds/
 ### 7. Point the clients at the cache
 
 ```nix
-system.nix.cache-servers = [
-  {
-    url = "http://beez.sbulav.ru:5000";
-    key = "beez.sbulav.ru:AbCd1234publickey…=";
-    priority = 10;
-  }
-];
+system.nix.beezCache = true;  # mz and zanoza
+system.nix.noctaliaCache = true;  # mz only, for direct fallback
 ```
 
-Then, during a rebuild, look for `copying path … from 'http://beez.sbulav.ru:5000'`.
+Clients prefer beez (priority 5), retain public fallback, and cache
+positive lookups for one day. During a rebuild, look for
+`copying path … from 'http://beez.sbulav.ru:5000'`.
+
+`nix-cache-deployed.timer` checks the running system five minutes after
+boot and every 30 minutes thereafter. It skips temporary test activations
+by comparing the running `activate` script with the persistent profile's
+script, including through deploy-rs wrappers. The client copies missing
+paths via SSH as `sab` and registers a GC root on beez at
+`~/.local/state/nix-cache-deployed/<host>`. A failed transfer leaves the
+old root in place. The timer retries independently of deployments.
+
+The upload requires noninteractive SSH to beez's pinned host key and a
+trusted Nix user on beez. Only this upload accepts unsigned local builds.
+`nix-serve-ng` signs responses and clients verify cache signatures as usual.
+Beez's own system profile already roots its deployment. Preview cleanup
+does not touch deployed or committed roots.
+
+```bash
+# On mz or zanoza
+systemctl list-timers nix-cache-deployed.timer
+journalctl -u nix-cache-deployed.service -n 30
+readlink -f /run/current-system
+# Compare the matching link on beez
+ssh beez 'ls -l ~/.local/state/nix-cache-deployed/'
+```
 
 ## Operations
 
@@ -511,7 +539,7 @@ cat /var/lib/nix-cache-builder/current-candidate
 readlink /var/lib/nix-cache-builder/candidates/last-success
 
 # What is served right now, and how big it is
-ls -l /var/cache/nix-builds/*-result
+ls -l /var/cache/nix-builds/*-main /var/cache/nix-builds/*-result
 nix path-info -S /var/cache/nix-builds/mz-result
 df -h /nix/store
 
@@ -527,7 +555,7 @@ Reproduce one host's build exactly as the builder ran it:
 ```bash
 cand=$(cat /var/lib/nix-cache-builder/current-candidate)
 nix build "path:/var/lib/nix-cache-builder/sources/$cand#nixosConfigurations.mz.config.system.build.toplevel" \
-  --substituters https://cache.nixos.org --print-build-logs
+  --no-update-lock-file --substituters 'https://cache.nixos.org https://noctalia.cachix.org' --print-build-logs
 ```
 
 ## Troubleshooting

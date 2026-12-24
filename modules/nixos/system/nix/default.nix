@@ -10,10 +10,18 @@ with lib.custom;
 let
   cfg = config.system.nix;
   withPriority = cacheServer: "${cacheServer.url}?priority=${toString cacheServer.priority}";
+  beezAddress = lib.custom.dns.hosts.beez;
+  beezHosts = pkgs.writeText "beez-cache-known-hosts" ''
+    ${beezAddress} ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAjtFK9KhFpWd5YMhD+rw9T3w56gq7VnoIcag6++mH3n
+  '';
+  sshOptions = "-F /dev/null -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${beezHosts}";
+  destination = "${config.custom.user.name}@${beezAddress}";
 in
 {
   options.system.nix = with types; {
     enable = mkBoolOpt true "Whether or not to manage nix configuration.";
+    beezCache = mkBoolOpt false "Prefer beez and keep this host's deployed system rooted there over SSH";
+    noctaliaCache = mkBoolOpt false "Use the official binary cache for the pinned Noctalia flake";
 
     default-substituter = {
       url = mkOpt str "https://cache.nixos.org" "The url for the substituter.";
@@ -32,6 +40,64 @@ in
   };
 
   config = mkIf cfg.enable {
+    system.nix.cache-servers =
+      optional cfg.beezCache {
+        url = "http://beez.sbulav.ru:5000";
+        key = "beez.sbulav.ru:g3AGSm7ZgXhEvJCO/z7TPsykfj/F+aHGO4h7QcUGTD8=";
+        priority = 5;
+      }
+      ++ optional cfg.noctaliaCache {
+        url = "https://noctalia.cachix.org";
+        key = "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4=";
+        priority = 12;
+      };
+
+    # Publish only a persistent, running system. deploy-rs wraps the system in
+    # another store path, so compare the resolved activation scripts.
+    systemd.services.nix-cache-deployed = mkIf cfg.beezCache {
+      description = "Retain this host's deployed NixOS closure on beez";
+      after = [ "network-online.target" ];
+      path = [
+        config.nix.package
+        pkgs.coreutils
+        pkgs.openssh
+      ];
+      environment.NIX_SSHOPTS = sshOptions;
+      serviceConfig = {
+        Type = "oneshot";
+        User = config.custom.user.name;
+        TimeoutStartSec = "1h";
+        Nice = 10;
+      };
+      script = ''
+        set -euo pipefail
+        host=${escapeShellArg config.networking.hostName}
+        dest=${escapeShellArg destination}
+        system=$(readlink -e /run/current-system)
+        [[ "$system/activate" == "$(readlink -e /nix/var/nix/profiles/system/activate)" ]] || exit 0
+        [[ "$system" =~ ^/nix/store/[a-z0-9]{32}-nixos-system-[a-zA-Z0-9._+-]+$ ]] || exit 1
+        root=".local/state/nix-cache-deployed/$host"
+        previous=$(ssh ${sshOptions} "$dest" "readlink -e '$root' || true")
+        [[ "$previous" != "$system" ]] || exit 0
+        # Local builds lack cache signatures. Only push the root-owned active
+        # closure to the pinned host as its existing trusted Nix user.
+        nix copy --no-check-sigs --to "ssh-ng://$dest" "$system"
+        # A rollback or another switch may have completed during the copy.
+        [[ "$system" == "$(readlink -e /run/current-system)" ]] || exit 0
+        [[ "$system/activate" == "$(readlink -e /nix/var/nix/profiles/system/activate)" ]] || exit 0
+        ssh ${sshOptions} "$dest" \
+          "mkdir -p .local/state/nix-cache-deployed && nix-store --realise --add-root '$root' '$system'"
+      '';
+    };
+    systemd.timers.nix-cache-deployed = mkIf cfg.beezCache {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnBootSec = "5min";
+        OnUnitInactiveSec = "30min";
+        RandomizedDelaySec = "1min";
+      };
+    };
+
     environment.systemPackages = with pkgs; [
       cachix
       deploy-rs
@@ -64,6 +130,7 @@ in
           keep-going = true;
           keep-outputs = true;
           log-lines = 50;
+          narinfo-cache-positive-ttl = mkIf cfg.beezCache 86400;
           sandbox = "relaxed";
           stalled-download-timeout = 10;
           trusted-users = users;

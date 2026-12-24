@@ -44,15 +44,7 @@
     block.scheduler."sd[a-z]" = "none";
   };
 
-  system = {
-    nix.cache-servers = [
-      {
-        url = "http://beez.sbulav.ru:5000";
-        key = "beez.sbulav.ru:g3AGSm7ZgXhEvJCO/z7TPsykfj/F+aHGO4h7QcUGTD8=";
-        priority = 10;
-      }
-    ];
-  };
+  system.nix.beezCache = true;
 
   suites = {
     server.enable = true; # Enables the basics, like neovim, ssh, etc.

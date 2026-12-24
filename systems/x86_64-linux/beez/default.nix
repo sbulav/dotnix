@@ -378,6 +378,7 @@ in
     # beez's four cores.
     maxJobs = 1;
     buildCores = 3;
+    keepGenerations = 10;
     cacheServer.enable = true;
     # Serve the candidate lock and per-host status for `sys adopt`.
     publish.enable = true;
@@ -405,13 +406,7 @@ in
 
   services.nix-remote-builder.client.enable = false;
 
-  system.nix.cache-servers = [
-    {
-      url = "http://beez.sbulav.ru:5000";
-      key = "beez.sbulav.ru:g3AGSm7ZgXhEvJCO/z7TPsykfj/F+aHGO4h7QcUGTD8=";
-      priority = 10;
-    }
-  ];
+  system.nix.noctaliaCache = true;
 
   # Email service for notifications
   custom.containers.msmtp = {

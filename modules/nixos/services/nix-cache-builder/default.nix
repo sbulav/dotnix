@@ -7,7 +7,8 @@
 }:
 # Advance cache builder.
 #
-# Every run freezes a *candidate*: the git revision the sync service checked
+# Build the synced Git revision with its committed lock first. Independently
+# freeze a *candidate*: the git revision the sync service checked
 # out plus the exact flake.lock that `nix flake update` produced, copied out of
 # the working tree into an immutable directory. Every host is then built from
 # that frozen copy, so a concurrent sync cannot change the inputs mid-run, and
@@ -31,7 +32,9 @@ let
   # REPLACES the resolved list, so this bypasses the Determinate-injected
   # `install.determinate.systems` / `cache.flakehub.com` caches, which time
   # out (<1 B/s) and 401 from this network and otherwise poison every build.
-  buildSubstituters = "https://cache.nixos.org";
+  buildSubstituters =
+    "https://cache.nixos.org"
+    + optionalString config.system.nix.noctaliaCache " https://noctalia.cachix.org";
 
   candidatesDir = "${cfg.stateDir}/candidates";
   sourcesDir = "${cfg.stateDir}/sources";
@@ -317,7 +320,7 @@ let
           lock_sha256: $lock_sha256, started_at: $started_at, finished_at: null,
           result: "running", builder_host: $builder_host,
           input_update: $input_update, prepare_degraded: $prepare_degraded,
-          hosts: $hosts}' >"$status_file" \
+          main: $hosts, hosts: $hosts}' >"$status_file" \
         || fail_prepare "could not write status.json"
       chmod 0644 "$status_file"
 
@@ -339,20 +342,21 @@ let
       success_count=0
       budget_exhausted=0
 
-      for host in "''${hosts[@]}"; do
+      build_host() {
+        local section=$1 host=$2 flake=$3 out_link
         if [ "$budget_exhausted" -eq 1 ]; then
-          update_status '.hosts[$h] = {state: "skipped-budget"}' --arg h "$host"
-          echo "⏭ Skipping $host: the total budget is exhausted" >&2
-          continue
+          update_status '.[$s][$h] = {state: "skipped-budget"}' --arg s "$section" --arg h "$host"
+          echo "⏭ Skipping $section/$host: the total budget is exhausted" >&2
+          return
         fi
 
         elapsed=$(( $(date +%s) - run_start ))
         remaining=$((total_budget - elapsed))
         if [ "$remaining" -lt "$min_slice" ]; then
           budget_exhausted=1
-          update_status '.hosts[$h] = {state: "skipped-budget"}' --arg h "$host"
-          echo "⏭ Skipping $host: $(fmt_duration "$elapsed") elapsed of $(fmt_duration "$total_budget")" >&2
-          continue
+          update_status '.[$s][$h] = {state: "skipped-budget"}' --arg s "$section" --arg h "$host"
+          echo "⏭ Skipping $section/$host: $(fmt_duration "$elapsed") elapsed of $(fmt_duration "$total_budget")" >&2
+          return
         fi
 
         # Clamp to what is left of the budget so the batch cannot outlive
@@ -361,22 +365,27 @@ let
 
         echo ""
         echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-        echo "Building $host (limit $(fmt_duration "$slice"))"
+        echo "Building $section/$host (limit $(fmt_duration "$slice"))"
         echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
         host_started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
         host_start=$(date +%s)
-        update_status '.hosts[$h] = {state: "running", started_at: $t}' \
-          --arg h "$host" --arg t "$host_started"
+        update_status '.[$s][$h] = {state: "running", started_at: $t}' \
+          --arg s "$section" --arg h "$host" --arg t "$host_started"
 
-        out_link="$cache_dir/$host-result-$candidate_id"
+        if [ "$section" = main ]; then
+          out_link="$cache_dir/$host-main-next"
+        else
+          out_link="$cache_dir/$host-result-$candidate_id"
+        fi
         rm -f "$out_link"
 
         rc=0
         timeout --signal=TERM --kill-after=1m "''${slice}s" \
           nix build \
           --out-link "$out_link" \
-          "path:$src_dir#nixosConfigurations.$host.config.system.build.toplevel" \
+          --no-update-lock-file \
+          "$flake#nixosConfigurations.$host.config.system.build.toplevel" \
           --substituters ${escapeShellArg buildSubstituters} \
           --max-jobs ${toString cfg.maxJobs} \
           --cores ${toString cfg.buildCores} \
@@ -394,15 +403,24 @@ let
         if [ "$rc" -eq 0 ]; then
           if nix store sign --recursive --key-file ${escapeShellArg signingKeyPath} "$out_link"; then
             store_path=$(readlink -f "$out_link")
-            closure_bytes=$(nix path-info -S --json "$store_path" \
+            closure_bytes=$(nix path-info -S --json --json-format 1 "$store_path" \
               | jq '[.[] | .closureSize] | add' 2>/dev/null) || closure_bytes=null
             [ -n "$closure_bytes" ] || closure_bytes=null
-            # Relative target: the stable name and the generation live in the
-            # same directory, so the pair survives a bind mount or a move.
-            ln -sfn "$host-result-$candidate_id" "$cache_dir/$host-result"
-            state=success
-            success_count=$((success_count + 1))
-            echo "✓ $host: signed and published in ''${duration}s"
+            if [ "$section" = main ]; then
+              # Register the permanent root before releasing the staging
+              # root. Moving a nix build out-link loses its GC registration.
+              if nix-store --realise --add-root "$cache_dir/$host-main" "$store_path"; then
+                state=success
+              else
+                note="could not root committed build"
+              fi
+              rm -f "$out_link"
+            else
+              ln -sfn "$host-result-$candidate_id" "$cache_dir/$host-result"
+              state=success
+              success_count=$((success_count + 1))
+            fi
+            echo "$section/$host: $state in ''${duration}s"
           else
             note="signing failed"
             rm -f "$out_link"
@@ -423,21 +441,30 @@ let
         fi
 
         update_status \
-          '.hosts[$h] = ({state: $state, started_at: $t, duration_s: ($d | tonumber)}
+          '.[$s][$h] = ({state: $state, started_at: $t, duration_s: ($d | tonumber)}
              + (if $store_path == "" then {} else {store_path: $store_path} end)
              + (if $closure == null then {} else {closure_bytes: $closure} end)
              + (if $note == "" then {} else {note: $note} end))' \
-          --arg h "$host" \
+          --arg s "$section" --arg h "$host" \
           --arg state "$state" \
           --arg t "$host_started" \
           --arg d "$duration" \
           --arg store_path "$store_path" \
           --argjson closure "$closure_bytes" \
           --arg note "$note"
+      }
+
+      # Pin Git explicitly: the working tree now contains the preview lock.
+      # Both passes share the same budget and per-host limits.
+      for host in "''${hosts[@]}"; do
+        build_host main "$host" "git+file://$flake_dir?rev=$source_rev"
+      done
+      for host in "''${hosts[@]}"; do
+        build_host hosts "$host" "path:$src_dir"
       done
 
       echo ""
-      echo "Hosts succeeded: $success_count of ''${#hosts[@]}"
+      echo "Preview hosts succeeded: $success_count of ''${#hosts[@]}"
       echo "Total elapsed:   $(fmt_duration "$(( $(date +%s) - run_start ))")"
       echo "The summary and the notification are produced by the report step."
 
@@ -499,15 +526,18 @@ let
         # interrupted: a timeout, a SIGTERM or a crash of the build script.
         tmp=$(mktemp "$cand_dir/.status.XXXXXX")
         if jq --arg finished "$now_iso" '
-              .hosts |= with_entries(
-                .value.state |= (if . == "pending" or . == "running" then "interrupted" else . end))
+              def finish: with_entries(
+                .value.state |= (if . == "pending" or . == "running" then "interrupted" else . end));
+              .hosts |= finish
+              | if .main then .main |= finish else . end
               | .finished_at = $finished
               | .result = (
                   if .result == "prepare-failed" then "prepare-failed"
                   else
                     ([.hosts[].state]) as $states
                     | if ($states | map(select(. == "success")) | length) == 0 then "failed"
-                      elif ($states | all(. == "success")) and ((.prepare_degraded // false) | not) then "success"
+                      elif ($states | all(. == "success")) and (all(.main[]?; .state == "success"))
+                        and ((.prepare_degraded // false) | not) then "success"
                       else "partial"
                       end
                   end)
@@ -544,7 +574,8 @@ let
             "Inputs: \(.input_update // "unknown")",
             "Window: \(.started_at // "?") → \(.finished_at // "?")",
             (if .prepare_error then "Preparation error: \(.prepare_error)" else empty end),
-            "==========",
+            (if .main then "Committed: " + (.main | to_entries | map("\(.key) \(.value.state)") | join(", ")) else empty end),
+            "Preview:",
             (.hosts | to_entries[]
               | "\(icon(.value.state)) \(.key): \(.value.state)"
                 + (if (.value.duration_s | type) == "number" then " in \(.value.duration_s)s" else "" end)
@@ -846,7 +877,7 @@ let
         [ -L "$stable" ] || continue
         target=$(readlink -f "$stable" || true)
         if [ -n "$target" ] && [ -e "$target" ]; then
-          size=$(nix path-info -S --json "$target" 2>/dev/null \
+            size=$(nix path-info -S --json --json-format 1 "$target" 2>/dev/null \
             | jq -r '[.[] | .closureSize] | add' 2>/dev/null) || size=""
           if [ -n "$size" ] && [ "$size" != null ]; then
             printf '  %s: %s (%s)\n' "$host" "$(numfmt --to=iec "$size")" "$target"
