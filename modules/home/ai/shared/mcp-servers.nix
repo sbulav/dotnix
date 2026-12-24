@@ -88,6 +88,9 @@
   };
   release-radar = {
     providers = [ "opencode" ];
-    remote.url = "https://release-radar.pyn.ru/mcp";
+    remote = {
+      url = "https://release-radar.pyn.ru/mcp";
+      headers.Authorization = "Bearer {env:RELEASE_RADAR_TOKEN}";
+    };
   };
 }
