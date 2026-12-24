@@ -152,7 +152,12 @@ in
                   }
                 ];
               };
-              default_2fa_method = "totp";
+              default_2fa_method = "webauthn";
+              webauthn = {
+                enable_passkey_login = false;
+                # Prefer a discoverable Android passkey without requiring a resident key on the YubiKey.
+                selection_criteria.discoverability = "preferred";
+              };
               # Sends identity-verification codes (2FA registration etc.).
               # No startup check: with it, a Gmail outage on restart would stop
               # Authelia and take SSO down for every service behind it.
