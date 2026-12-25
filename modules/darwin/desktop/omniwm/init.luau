@@ -16,7 +16,7 @@ local function shifted(key: string, action: ConfigAction)
     bind("Option+Shift+" .. (ansi[key] or key), action)
 end
 
--- Option takes Super's role. Raycast also gets Command+R.
+-- Option takes Super's role. Tinycast also gets Command+R.
 type Direction = "left" | "down" | "up" | "right"
 local directions: { [string]: Direction } = { H = "left", J = "down", K = "up", L = "right" }
 for key, direction in pairs(directions) do
@@ -65,13 +65,13 @@ bind("Return", cmd.exitKeyboardMode(), { mode = "resize" })
 
 option("X", wm.act.openApp("com.github.wez.wezterm"))
 option("B", wm.act.openApp("org.mozilla.firefox"))
--- Reopen Raycast even when its menu bar process is already running.
-local raycast = wm.act.launch({ "/usr/bin/open", "-b", "com.raycast.macos" })
-option("R", raycast)
-bind("Command+" .. ansi.R, raycast)
+-- Open the requested screen without changing the clipboard paste target.
+local launcher = wm.act.launch({ "/usr/bin/open", "-g", "tinycast://" })
+option("R", launcher)
+bind("Command+" .. ansi.R, launcher)
 option("Slash", cmd.openCommandPalette("commands"))
 option("Grave", cmd.toggleQuakeTerminal())
-shifted("C", wm.act.launch({ "/usr/bin/open", "raycast://extensions/raycast/clipboard-history/clipboard-history" }))
+shifted("C", wm.act.launch({ "/usr/bin/open", "-g", "tinycast://command/clipboard-history" }))
 
 -- Open clipboard URLs as data, without running clipboard text through a shell.
 bind("Option+" .. ansi.O, function()

@@ -91,7 +91,8 @@ outer.right =      6
 # See: https://nikitabobko.github.io/AeroSpace/commands#layout
 alt-b = 'exec-and-forget open -a Firefox'
 alt-x = 'exec-and-forget open -a WezTerm'
-alt-r = 'exec-and-forget open -a Raycast'
+alt-r = 'exec-and-forget open -g tinycast://'
+alt-shift-c = 'exec-and-forget open -g tinycast://command/clipboard-history'
 alt-q = 'close'
 alt-slash = 'layout tiles horizontal vertical'
 alt-comma = 'layout accordion horizontal vertical'

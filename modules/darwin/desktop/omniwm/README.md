@@ -20,10 +20,15 @@ Nix Apps. OmniWM comes from nixpkgs-unstable, so its store path changes
 with each version bump. If it loses either permission after an update,
 grant it again.
 
+The [Tinycast login agent](../../tools/homebrew/default.nix) starts clipboard
+history at login. Leave Tinycast’s own **Launch at login** and global shortcuts
+unset. In **Settings → Clipboard**, enable [Clipboard History](https://tinycast.dev/docs/features/clipboard/).
+Grant Tinycast Accessibility access so Return pastes into the previous app.
+
 ## Shortcuts
 
 Read letters as Colemak-DH. Option takes the place of Super. ⌘R opens
-Raycast globally, overriding Reload in browsers. ⌃R stays available for Atuin.
+Tinycast globally, overriding Reload in browsers. ⌃R stays available for Atuin.
 
 | Keys | Action |
 | --- | --- |
@@ -40,21 +45,22 @@ Raycast globally, overriding Reload in browsers. ⌃R stays available for Atuin.
 | ⇧⌥ R | Resize with H J K L or − and =. B balances. Escape or Return exits |
 | ⌥ right-drag | Resize a tile |
 | ⌥ X / B | Open WezTerm / Firefox |
-| ⌥ R or ⌘ R | Open Raycast |
+| ⌥ R or ⌘ R | Open the Tinycast app launcher |
 | ⌥ / | OmniWM command palette |
-| ⇧⌥ C / ⌥ O | Raycast clipboard history (if enabled) / open copied web URL in Firefox |
+| ⇧⌥ C / ⌥ O | Tinycast clipboard history / open copied web URL in Firefox |
 | ⌥ backtick | Drop down OmniWM’s embedded Ghostty terminal |
 
 ## Smoke test and rollback
 
-1. Open WezTerm and Firefox. Check workspaces 1 and 2, then open a second
-   terminal window. Test focus, swap, split and resize on workspace 1.
-2. Connect a second display. Check that Mail and Thunderbird open on 6
+1. After login, copy two different words a second apart. In a blank TextEdit
+   document, press ⇧⌥C and select the older word. Return should paste it there.
+2. Launch WezTerm with ⌥R and Firefox with ⌘R. Check workspaces 1 and 2, then
+   open a second terminal window. Test focus, swap, split and resize on workspace 1.
+3. Connect a second display. Check that Mail and Thunderbird open on 6
    on the main display and Slack and Obsidian open on 7 on the second
    display. Unplug it and check that all seven workspaces are reachable.
-3. Switch keyboard layouts and try the same physical navigation keys.
+4. Switch keyboard layouts and try the same physical navigation keys.
    Check focus follows the mouse and keyboard focus leaves the pointer still.
 
 To roll back, quit OmniWM, replace `custom.desktop.omniwm.enable` with
-`custom.desktop.aerospace.enable` in the mba13 profile and rebuild. The
-original AeroSpace module and keymap are unchanged.
+`custom.desktop.aerospace.enable` in the mba13 profile and rebuild.

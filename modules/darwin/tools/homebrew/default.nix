@@ -26,10 +26,25 @@ in
       };
 
       casks = [
-        "raycast"
+        "tinycast"
         "xnviewmp"
         "colemak-dh"
       ];
+    };
+
+    # Collect clipboard history before the first launcher shortcut.
+    home-manager.users.${config.custom.user.name}.launchd.agents.tinycast = {
+      enable = true;
+      config = {
+        ProgramArguments = [
+          "/usr/bin/open"
+          "-g"
+          "-j"
+          "-a"
+          "Tinycast"
+        ];
+        RunAtLoad = true;
+      };
     };
   };
 }
