@@ -173,6 +173,8 @@ in
   };
 
   services.superwhisper.enable = true;
+  # C920 webcam, for dictating away from the desk microphone.
+  custom.superwhisper.alternateMic = "usb-046d_HD_Pro_Webcam_C920_01C174EF-02";
 
   # env_credentials now handled by commonSecrets.enableCredentials = true
   home.stateVersion = "25.11";
