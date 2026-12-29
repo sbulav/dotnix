@@ -64,7 +64,8 @@ only the specific file requested by the user or required by a rule below.
    `nix build --no-link .#nixosConfigurations.<host>.config.system.build.toplevel`.
    Use `darwinConfigurations.mba13` for Darwin. Run `nix flake check` for
    cross-host or shared module changes. [CI](.github/workflows/cachix.yaml)
-   runs the checks and builds all live hosts.
+   runs the checks, builds all live NixOS hosts, and only evaluates Darwin.
+   [A nightly workflow](.github/workflows/darwin.yaml) builds `mba13`.
 3. **Get explicit user approval before any switch, test activation, or
    deployment.** Use `sys test` then `sys rebuild` for local NixOS activation.
    For remote hosts, build locally first and then use
