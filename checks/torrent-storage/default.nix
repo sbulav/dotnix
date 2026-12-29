@@ -10,7 +10,7 @@
   ...
 }:
 let
-  hostConfig = import ../../systems/x86_64-linux/zanoza {
+  hostConfig = import ../../hosts/zanoza/system.nix {
     inherit lib pkgs;
     config = { };
   };

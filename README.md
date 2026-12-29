@@ -10,9 +10,10 @@ This flake manages the NixOS hosts `mz`, `zanoza`, and `beez`, plus the Apple
 Silicon Mac `mba13`. NixOS desktops use Hyprland with Noctalia. Home Manager
 provides user configuration on both platforms.
 
-Edit host configuration in `systems/` and user profiles in `homes/`. Reusable
-modules live in `modules/`, local packages in `packages/`, and flake checks in
-`checks/`. The loader in `flake/` finds all of these by path. See
+Edit `hosts/<host>/system.nix` for system settings and `hosts/<host>/home.nix`
+for user settings. [The host inventory](hosts/default.nix) lists each machine's
+platform and Home Manager user. The loader in `flake/` discovers reusable
+modules in `modules/`, local packages in `packages/`, and checks in `checks/`. See
 [AGENTS.md](AGENTS.md) for how to trace a setting and validate a change.
 
 [CI](.github/workflows/cachix.yaml) checks formatting, runs `statix` and

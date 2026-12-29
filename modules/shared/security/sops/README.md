@@ -16,7 +16,7 @@ module defaults to `secrets/<user>/default.yaml` and uses the user's Age key
 in `~/.config/sops/age/keys.txt`. Set `commonSecrets.enableCredentials` to
 install the `env_credentials` secret. Set `defaultSopsFile` to a path resolved
 with `lib.custom.getFile` when the profile needs a different encrypted
-file. The [`mz` home profile](../../../../homes/x86_64-linux/sab@mz/default.nix)
+file. The [`mz` home profile](../../../../hosts/mz/home.nix)
 shows the common settings.
 
 ## NixOS

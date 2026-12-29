@@ -31,7 +31,7 @@ with lib.custom;
             anthropic = {
               package = "@opencode/ai/providers/anthropic";
               name = "Anthropic";
-              models = (import ../../../modules/home/ai/shared/models.nix).anthropic // {
+              models = (import ../../modules/home/ai/shared/models.nix).anthropic // {
                 "claude-haiku-4-5-20251001" = {
                   name = "Claude Haiku 4.5";
                 };
