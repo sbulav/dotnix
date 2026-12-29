@@ -7,7 +7,6 @@
 with lib;
 with lib.custom;
 let
-  householdDnsSettings = lib.custom.dns.resolvedSettings;
   cfg = config.${namespace}.containers.authelia;
   # Reference OpenCloud's host directly so the redirect URIs follow the OpenCloud
   # module if its host option ever changes (instead of silently desyncing from
@@ -21,11 +20,15 @@ in
     dataPath = mkOpt str "/tank/authelia" "Authelia data path on host machine";
     host = mkOpt str "authelia.sbulav.ru" "The host to serve authelia on";
     domain = mkOpt str "sbulav.ru" "The domain session cookie to protect";
-    hostAddress = mkOpt str "172.16.64.10" "With private network, which address to use on Host";
-    localAddress = mkOpt str "172.16.64.103" "With privateNetwork, which address to use in container";
   };
 
   imports = [
+    (import ../shared/shared-container-plumbing.nix {
+      name = "authelia";
+      localAddress = "172.16.64.103";
+      nat = false;
+      secrets = lib.custom.secrets.multiSecrets.authelia "authelia";
+    })
     (import ../shared/shared-adguard-dns-rewrite.nix {
       inherit (cfg) host;
       rewrite_enabled = cfg.enable;
@@ -40,43 +43,11 @@ in
       middlewares = [ "secure-headers" ];
     };
 
-    custom.security.sops.secrets = lib.mapAttrs (
-      _name: template:
-      template
-      // {
-        sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
-      }
-    ) (lib.custom.secrets.multiSecrets.authelia "authelia");
     containers.authelia = {
       ephemeral = true;
       autoStart = true;
 
-      privateNetwork = true;
-      # Need to add 172.16.64.0/18 on router
-      inherit (cfg) hostAddress;
-      inherit (cfg) localAddress;
-
-      # Mounting Cloudflare creds(email and dns api token) as file
       bindMounts = {
-        # "${config.sops.secrets.authelia-env.path}" = {
-        #   isReadOnly = true;
-        # };
-        "${config.sops.secrets.authelia-storage-encryption-key.path}" = {
-          isReadOnly = true;
-        };
-        "${config.sops.secrets.authelia-session-secret.path}" = {
-          isReadOnly = true;
-        };
-        "${config.sops.secrets.authelia-jwt-secret.path}" = {
-          isReadOnly = true;
-        };
-        "${config.sops.secrets.authelia-jwt-rsa-key.path}" = {
-          isReadOnly = true;
-        };
-        "${config.sops.secrets.authelia-smtp-password.path}" = {
-          isReadOnly = true;
-        };
-
         "/var/lib/authelia-main/users/" = {
           hostPath = "${cfg.dataPath}/users/";
           isReadOnly = false;
@@ -424,13 +395,6 @@ in
               9959
             ];
           };
-          # Use systemd-resolved inside the container
-          # Workaround for bug https://github.com/NixOS/nixpkgs/issues/162686
-          useHostResolvConf = false;
-        };
-        services.resolved = {
-          enable = true;
-          settings.Resolve = householdDnsSettings;
         };
         system.stateVersion = "24.11";
       };

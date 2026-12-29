@@ -8,7 +8,6 @@
 with lib;
 with lib.custom;
 let
-  householdDnsSettings = lib.custom.dns.resolvedSettings;
   cfg = config.${namespace}.containers.jellyfin;
 in
 {
@@ -16,8 +15,6 @@ in
     enable = mkBoolOpt false "Enable jellyfin nixos-container;";
     host = mkOpt str "jellyfin.sbulav.ru" "The host to serve jellyfin on";
     dataPath = mkOpt str "/tank/jellyfin" "Jellyfin data path on host machine";
-    hostAddress = mkOpt str "172.16.64.10" "With private network, which address to use on Host";
-    localAddress = mkOpt str "172.16.64.107" "With privateNetwork, which address to use in container";
     secret_file = mkOpt str "secrets/serverz/default.yaml" "SOPS secret to get creds from";
     enableGPU = mkBoolOpt false "Enable GPU device passthrough for hardware video acceleration";
     # Read-only view of the arr-stack library (issue #39). Empty = no mount.
@@ -59,6 +56,13 @@ in
     legacyAuthorization = mkBoolOpt false "EnableLegacyAuthorization enforced on start (legacy X-Emby/X-MediaBrowser auth headers)";
   };
   imports = [
+    (import ../shared/shared-container-plumbing.nix {
+      name = "jellyfin";
+      localAddress = "172.16.64.107";
+      secrets = {
+        "jellyfin/oidc_client_secret" = lib.custom.secrets.containers.oidcClientSecret "jellyfin";
+      };
+    })
     (import ../shared/shared-adguard-dns-rewrite.nix {
       host = "${cfg.host}";
       rewrite_enabled = cfg.enable;
@@ -90,18 +94,14 @@ in
       };
     };
 
-    custom.security.sops.secrets = {
-      # OIDC client secret using standard template
-      "jellyfin/oidc_client_secret" = lib.custom.secrets.containers.oidcClientSecret "jellyfin" // {
-        sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
-      };
-    }
-    // lib.optionalAttrs (cfg.scheduledScan.libraries != [ ] || cfg.libraries != { }) {
-      # Host-side only (library setup and refresh), not bind-mounted.
-      "jellyfin/api_key" = {
-        sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
-      };
-    };
+    # Host-side only (library setup and refresh), not bind-mounted.
+    custom.security.sops.secrets =
+      lib.optionalAttrs (cfg.scheduledScan.libraries != [ ] || cfg.libraries != { })
+        {
+          "jellyfin/api_key" = {
+            sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
+          };
+        };
 
     systemd.services.jellyfin-library-setup = mkIf (cfg.libraries != { }) {
       description = "Ensure configured Jellyfin libraries exist";
@@ -224,19 +224,10 @@ in
         Persistent = true;
       };
     };
-    networking.nat = {
-      enable = true;
-      internalInterfaces = [ "ve-jellyfin" ];
-      externalInterface = "enp3s0";
-    };
     containers.jellyfin = {
       ephemeral = true;
       autoStart = true;
 
-      privateNetwork = true;
-      # Need to add 172.16.64.0/18 on router
-      hostAddress = "${cfg.hostAddress}";
-      localAddress = "${cfg.localAddress}";
       forwardPorts = [
         {
           containerPort = 8096;
@@ -252,9 +243,6 @@ in
         }
       ];
       bindMounts = {
-        "${config.sops.secrets."jellyfin/oidc_client_secret".path}" = {
-          isReadOnly = true;
-        };
         "/var/lib/jellyfin/config/" = {
           hostPath = "${cfg.dataPath}/config/";
           isReadOnly = false;
@@ -497,12 +485,6 @@ in
                 7359
               ];
             };
-            useHostResolvConf = false;
-          };
-
-          services.resolved = {
-            enable = true;
-            settings.Resolve = householdDnsSettings;
           };
           system.stateVersion = "24.11";
         };

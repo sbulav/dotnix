@@ -23,7 +23,6 @@
 with lib;
 with lib.custom;
 let
-  householdDnsSettings = lib.custom.dns.resolvedSettings;
   cfg = config.${namespace}.containers.sing-box;
 
   hostName = config.networking.hostName;
@@ -440,8 +439,6 @@ in
     enable = mkBoolOpt false "Enable sing-box nixos-container;";
     dataPath = mkOpt str "/tank/sing-box" "sing-box data path on host machine";
     host = mkOpt str "sing-box.sbulav.ru" "The host to serve the clash dashboard on";
-    hostAddress = mkOpt str "172.16.64.10" "With private network, which address to use on Host";
-    localAddress = mkOpt str "172.16.64.108" "With privateNetwork, which address to use in container";
     secret_file = mkOpt str "secrets/zanoza/default.yaml" "SOPS secret file for sing-box credentials";
 
     subscription = {
@@ -455,7 +452,6 @@ in
         mkOpt (listOf str) [ "socks5h://${cfg.localAddress}:20170" ]
           "curl proxies tried in order for the subscription fetch (the provider's host is DPI-blocked on the uplink); direct is the last fallback. A second host's sing-box makes a good second entry for bootstrap";
     };
-    externalInterface = mkOpt str "enp3s0" "Host uplink interface for the container's NAT egress";
 
     dashboard.middlewares =
       mkOpt (listOf str)
@@ -547,6 +543,16 @@ in
     };
   };
   imports = [
+    (import ../shared/shared-container-plumbing.nix {
+      name = "sing-box";
+      localAddress = "172.16.64.108";
+      secrets = {
+        "sing-box/admin_password" = {
+          mode = "0400";
+          restartUnits = [ "container@sing-box.service" ];
+        };
+      };
+    })
     (import ../shared/shared-adguard-dns-rewrite.nix {
       inherit (cfg) host;
       rewrite_enabled = cfg.enable;
@@ -581,16 +587,11 @@ in
       };
     };
 
-    # Secrets are decrypted on the host. The admin password is bind-mounted
-    # into the container; the subscription URL stays host-only (the refresh
-    # unit reads it) and a changed URL re-runs that unit, which in turn
-    # restarts the container if the exits differ.
+    # Host-only secrets; the admin password the container reads is mounted by
+    # the plumbing import above. The refresh unit reads the subscription URL,
+    # and a changed URL re-runs that unit, which in turn restarts the
+    # container if the exits differ.
     custom.security.sops.secrets = {
-      "sing-box/admin_password" = {
-        sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
-        mode = "0400";
-        restartUnits = [ "container@sing-box.service" ];
-      };
       "sing-box/subscription_url" = {
         sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
         mode = "0400";
@@ -610,13 +611,6 @@ in
       "telegram-notifications-bot-token" = mkIf cfg.notify.telegram.enable {
         sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
       };
-    };
-
-    # Pre-existing host NAT for privateNetwork container egress (unchanged).
-    networking.nat = {
-      enable = true;
-      internalInterfaces = [ "ve-sing-box" ];
-      inherit (cfg) externalInterface;
     };
 
     systemd.tmpfiles.rules = [
@@ -718,14 +712,7 @@ in
           hostPath = "${cfg.dataPath}/state";
           isReadOnly = false;
         };
-        "${config.sops.secrets."sing-box/admin_password".path}" = {
-          isReadOnly = true;
-        };
       };
-      privateNetwork = true;
-      # Need to add 172.16.64.0/18 on router
-      hostAddress = "${cfg.hostAddress}";
-      localAddress = "${cfg.localAddress}";
 
       # 20170 must stay reachable at the host's LAN IP: beez uses
       # socks5h://192.168.89.207:20170 (former v2rayA ports 20171/20172
@@ -946,13 +933,6 @@ in
         networking = {
           enableIPv6 = false;
           firewall.enable = false;
-          # Use systemd-resolved inside the container
-          # Workaround for bug https://github.com/NixOS/nixpkgs/issues/162686
-          useHostResolvConf = false;
-        };
-        services.resolved = {
-          enable = true;
-          settings.Resolve = householdDnsSettings;
         };
         system.stateVersion = "26.05";
       };

@@ -8,7 +8,6 @@
 with lib;
 with lib.custom;
 let
-  householdDnsSettings = lib.custom.dns.resolvedSettings;
   cfg = config.${namespace}.containers.opencloud;
   issuerUrl = "https://${cfg.oidcIssuerHost}";
   opencloudUrl = "https://${cfg.host}";
@@ -19,8 +18,6 @@ in
     secret_file = mkOpt str "secrets/zanoza/default.yaml" "SOPS secret to get creds from";
     dataPath = mkOpt str "/tank/opencloud" "OpenCloud data path on host machine";
     host = mkOpt str "opencloud.sbulav.ru" "The host to serve opencloud on";
-    hostAddress = mkOpt str "172.16.64.10" "With private network, which address to use on Host";
-    localAddress = mkOpt str "172.16.64.110" "With privateNetwork, which address to use in container";
     oidcIssuerHost = mkOpt str "authelia.sbulav.ru" "Hostname of the Authelia OIDC issuer";
     oidcClientId = mkOpt str "opencloud-web" "Web client ID registered in Authelia";
     adminGroup = mkOpt str "admins" "Authelia group that maps to the OpenCloud admin role";
@@ -39,6 +36,13 @@ in
   };
 
   imports = [
+    (import ../shared/shared-container-plumbing.nix {
+      name = "opencloud";
+      localAddress = "172.16.64.110";
+      secrets = {
+        opencloud-env = lib.custom.secrets.containers.envFileWithRestart "opencloud";
+      };
+    })
     (import ../shared/shared-adguard-dns-rewrite.nix {
       inherit (cfg) host;
       rewrite_enabled = cfg.enable;
@@ -50,12 +54,6 @@ in
       inherit (cfg) host;
       url = "http://${cfg.localAddress}:9200";
       middlewares = [ "secure-headers-opencloud" ];
-    };
-
-    networking.nat = {
-      enable = true;
-      internalInterfaces = [ "ve-opencloud" ];
-      externalInterface = "enp3s0";
     };
 
     # NOTE: nixpkgs already bumps fs.inotify.max_user_watches and
@@ -124,12 +122,6 @@ in
       '';
     };
 
-    custom.security.sops.secrets = {
-      "opencloud-env" = lib.custom.secrets.containers.envFileWithRestart "opencloud" // {
-        sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
-      };
-    };
-
     containers.opencloud = {
       # Non-ephemeral: the upstream NixOS module's `opencloud-init-config` oneshot
       # writes /etc/opencloud/opencloud.yaml with random internal-service secrets on
@@ -138,14 +130,7 @@ in
       ephemeral = false;
       autoStart = true;
 
-      privateNetwork = true;
-      inherit (cfg) hostAddress;
-      inherit (cfg) localAddress;
-
       bindMounts = {
-        "${config.sops.secrets."opencloud-env".path}" = {
-          isReadOnly = true;
-        };
         "/var/lib/opencloud" = {
           hostPath = "${cfg.dataPath}";
           isReadOnly = false;
@@ -369,12 +354,6 @@ in
               enable = true;
               allowedTCPPorts = [ 9200 ];
             };
-            useHostResolvConf = false;
-          };
-
-          services.resolved = {
-            enable = true;
-            settings.Resolve = householdDnsSettings;
           };
 
           system.stateVersion = "25.11";

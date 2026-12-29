@@ -8,7 +8,6 @@
 with lib;
 with lib.custom;
 let
-  householdDnsSettings = lib.custom.dns.resolvedSettings;
   cfg = config.${namespace}.containers.flood;
   completedDir = "/var/lib/torrents/${cfg.completedDirectory}";
   completedDirectory = pkgs.writeShellApplication {
@@ -27,10 +26,12 @@ in
       mkOpt (strMatching "[a-zA-Z0-9_-]+") "completed"
         "Completed directory name within dataPath; must share the download directory's filesystem";
     host = mkOpt str "flood.sbulav.ru" "The host to serve flood on";
-    hostAddress = mkOpt str "172.16.64.10" "With private network, which address to use on Host";
-    localAddress = mkOpt str "172.16.64.105" "With privateNetwork, which address to use in container";
   };
   imports = [
+    (import ../shared/shared-container-plumbing.nix {
+      name = "flood";
+      localAddress = "172.16.64.105";
+    })
     (import ../shared/shared-adguard-dns-rewrite.nix {
       inherit (cfg) host;
       rewrite_enabled = cfg.enable;
@@ -58,11 +59,6 @@ in
       };
     };
 
-    networking.nat = {
-      enable = true;
-      internalInterfaces = [ "ve-flood" ];
-      externalInterface = "enp3s0";
-    };
     containers.flood = {
       ephemeral = true;
       autoStart = true;
@@ -78,10 +74,6 @@ in
           isReadOnly = false;
         };
       };
-      privateNetwork = true;
-      # Need to add 172.16.64.0/18 on router
-      inherit (cfg) hostAddress;
-      inherit (cfg) localAddress;
 
       config = _: {
         systemd.tmpfiles.rules = [
@@ -149,13 +141,6 @@ in
             enable = true;
             allowedTCPPorts = [ 3000 ];
           };
-
-          useHostResolvConf = false;
-        };
-
-        services.resolved = {
-          enable = true;
-          settings.Resolve = householdDnsSettings;
         };
         system.stateVersion = "24.11";
       };
