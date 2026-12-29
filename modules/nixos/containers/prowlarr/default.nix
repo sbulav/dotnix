@@ -96,7 +96,7 @@ in
 
     custom.security.sops.secrets = mkIf cfg.enableFilmix {
       "filmix-env" = lib.custom.secrets.containers.envFileWithRestart "prowlarr" // {
-        sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
+        sopsFile = lib.custom.getFile "${cfg.secret_file}";
       };
     };
 

@@ -99,7 +99,7 @@ in
       lib.optionalAttrs (cfg.scheduledScan.libraries != [ ] || cfg.libraries != { })
         {
           "jellyfin/api_key" = {
-            sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
+            sopsFile = lib.custom.getFile "${cfg.secret_file}";
           };
         };
 

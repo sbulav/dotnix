@@ -1,5 +1,5 @@
 # Central AI registry — the single source both harness modules (claude,
-# opencode) render from. Deliberately NOT named default.nix: Snowfall
+# opencode) render from. Deliberately NOT named default.nix: the flake loader
 # auto-discovers modules/**/default.nix as home modules, and this is a plain
 # library, imported explicitly with `import ../shared/registry.nix { inherit lib; }`.
 { lib }:

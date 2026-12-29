@@ -11,7 +11,7 @@
 # `promtool test rules`. Grafana's `for` and NoData handling are not modelled.
 let
   grafanaRules = builtins.fromJSON (
-    builtins.readFile (lib.snowfall.fs.get-file "modules/nixos/containers/grafana/alerting/rules.json")
+    builtins.readFile (lib.custom.getFile "modules/nixos/containers/grafana/alerting/rules.json")
   );
 
   operators = {

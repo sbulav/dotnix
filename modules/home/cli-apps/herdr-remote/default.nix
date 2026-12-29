@@ -175,7 +175,7 @@ in
     ];
 
     sops.secrets.herdr_relay_token = mkIf (cfg.enableTokenAuth || cfg.enableMobileRelay) {
-      sopsFile = lib.snowfall.fs.get-file "secrets/sab/default.yaml";
+      sopsFile = lib.custom.getFile "secrets/sab/default.yaml";
     };
 
     systemd.user.services = {

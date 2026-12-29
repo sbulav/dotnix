@@ -345,12 +345,12 @@ in
     custom.security.sops.secrets = {
       # Backup repository password using template
       "backups/restic_odroid" = lib.custom.secrets.services.backupPassword "restic_odroid" // {
-        sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
+        sopsFile = lib.custom.getFile "${cfg.secret_file}";
       };
 
       # Dedicated ssh identity for the root-run OpenCloud job (root-owned 0400)
       "backups/restic_ssh_key" = {
-        sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
+        sopsFile = lib.custom.getFile "${cfg.secret_file}";
         owner = "root";
         group = "root";
         mode = "0400";
@@ -360,7 +360,7 @@ in
       "telegram-notifications-bot-token" = mkIf cfg.telegram.enable (
         lib.custom.secrets.services.sharedTelegramBot 1000
         // {
-          sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
+          sopsFile = lib.custom.getFile "${cfg.secret_file}";
         }
       );
     };

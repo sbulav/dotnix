@@ -168,11 +168,6 @@ in
         daemonCPUSchedPolicy = mkDefault "batch";
         daemonIOSchedClass = mkDefault "best-effort";
         daemonIOSchedPriority = mkDefault 7;
-
-        # flake-utils-plus
-        generateRegistryFromInputs = true;
-        generateNixPathFromInputs = true;
-        linkInputs = true;
       };
 
     system.activationScripts.diff = {

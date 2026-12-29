@@ -1,6 +1,6 @@
 # AGENTS.md — dotnix
 
-Snowfall Lib flake with namespace `custom`.
+Plain Nix flake with namespace `custom`, wired by the loader in `flake/`.
 
 ## Start here
 
@@ -14,16 +14,17 @@ Snowfall Lib flake with namespace `custom`.
    and which configurations it affects. Use Nix evaluation if suite defaults
    or overrides make the effective value unclear.
 
-Use `flake.nix` for input sources and wiring. Inspect `flake.lock` for input
-pins, `secrets/` for secret changes, and `modules/home/ai/` for agent tooling
-changes. Exclude `docs/` from routine context and workspace searches. Read
-only the specific file requested by the user or required by a rule below.
+Use `flake.nix` for input sources and `flake/` for wiring. Inspect `flake.lock`
+for input pins, `secrets/` for secret changes, and `modules/home/ai/` for agent
+tooling changes. Exclude `docs/` from routine context and workspace searches.
+Read only the specific file requested by the user or required by a rule below.
 
 ## Discovery and conventions
 
-- Snowfall discovers `default.nix` recursively under the NixOS, Darwin, and
+- The loader discovers `default.nix` recursively under the NixOS, Darwin, and
   Home Manager module trees. It also discovers systems, homes, packages,
   checks, and shells by path. Local packages appear at `pkgs.custom.<name>`.
+  Evaluation sees a new file only after `git add -N`.
 - Match nearby module namespaces. System wrappers commonly use `system.*`,
   `hardware.*`, `services.*`, or `suites.*`. Repo-specific features commonly
   use `custom.*`. Prefer enabling a suite before selecting individual modules.
@@ -32,7 +33,7 @@ only the specific file requested by the user or required by a rule below.
   should be able to override values.
 - Put Darwin-specific behavior under `modules/darwin/` and portable user
   behavior under `modules/home/`. Home modules needing OS context take
-  `osConfig ? {}`. Use `lib.snowfall.fs.get-file` for flake-root-relative paths.
+  `osConfig ? {}`. Use `lib.custom.getFile` for flake-root-relative paths.
 - Agent skills live in `modules/home/ai/shared/skill/` and
   `modules/home/ai/shared/workflow/skill/`. Claude Code, OpenCode, and Codex
   render them through `shared/registry.nix`. OpenCode agents live in
@@ -43,6 +44,9 @@ only the specific file requested by the user or required by a rule below.
 
 ## Decisions
 
+- **`flake/` is our own plain Nix loader** — flake-parts, den, and Clan still
+  leave discovery, standalone homes, or the module layout for us to write or
+  rework. Adopt one only for a feature this repo needs. (#32)
 - Import flake-provided Home Manager modules unconditionally. Inspecting
   `pkgs` in `imports` or using it to choose config attribute names recurses.
   Use lazy option defaults or `mkIf` for platform-specific behavior. Evaluate
@@ -66,7 +70,11 @@ only the specific file requested by the user or required by a rule below.
    cross-host or shared module changes. [CI](.github/workflows/cachix.yaml)
    runs the checks, builds all live NixOS hosts, and only evaluates Darwin.
    [A nightly workflow](.github/workflows/darwin.yaml) builds `mba13`.
-3. **Get explicit user approval before any switch, test activation, or
+3. For a change that should leave hosts alone, such as a refactor, run
+   `scripts/parity/parity.py compare origin/main .` and explain every
+   difference. Record intended ones in `scripts/parity/expected.toml` and
+   pass it with `--expected`.
+4. **Get explicit user approval before any switch, test activation, or
    deployment.** Use `sys test` then `sys rebuild` for local NixOS activation.
    For remote hosts, build locally first and then use
    `nix run nixpkgs#deploy-rs -- .#<host>`. The flake exposes `deploy` nodes

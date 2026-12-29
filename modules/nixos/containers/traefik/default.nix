@@ -107,7 +107,7 @@ in
         custom.security.sops.secrets = {
           # Cloudflare environment file using template
           "traefik-cf-env" = lib.custom.secrets.containers.cloudflareEnv "traefik" // {
-            sopsFile = lib.snowfall.fs.get-file "${cfg.cf_secret_file}";
+            sopsFile = lib.custom.getFile "${cfg.cf_secret_file}";
           };
         };
 

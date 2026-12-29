@@ -2,7 +2,7 @@
   lib,
   config,
   pkgs,
-  user ? config.snowfallorg.user.name,
+  user,
   ...
 }:
 let

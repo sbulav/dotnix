@@ -45,7 +45,7 @@ in
 
   config = mkIf cfg.enable {
     sops.secrets.forgejo_token = {
-      sopsFile = lib.snowfall.fs.get-file "secrets/sab/default.yaml";
+      sopsFile = lib.custom.getFile "secrets/sab/default.yaml";
     };
 
     sops.templates."fj-ex-keys.json" = {
