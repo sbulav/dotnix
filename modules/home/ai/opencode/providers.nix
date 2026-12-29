@@ -15,8 +15,8 @@ in
       apiKey = "{env:HHDEV_API_KEY}";
       transport = "http";
     };
-    # Routed IDs are GPT-6.2. Gateway Responses tool calls were last verified
-    # for gpt-6.1-sol on 2026-11-13; legacy GPT-5.x extras stay dropped.
+    # Gateway Responses tool calls were last verified for gpt-6.3-astra on
+    # 2026-12-29; legacy GPT-5.x extras stay dropped.
     models = models.openai;
   };
 
@@ -83,8 +83,9 @@ in
       "gemini-3.8-flash" = {
         name = "Gemini 3.8 Flash";
       };
-      "gemini-4-argon" = {
-        name = "Gemini 4 Argon";
+      # Argon is retired: Google serves Carbon, at Carbon rates, for its ID.
+      "gemini-4-carbon" = {
+        name = "Gemini 4 Carbon";
         # The gateway advertises a lower output ceiling than Google's public
         # synchronous limit. Keep the deployment's conservative budget.
         limit = {
@@ -92,11 +93,18 @@ in
           output = 32768;
         };
       };
-      "gemini-4-carbon" = {
-        name = "Gemini 4 Carbon";
+      "gemini-4-neon" = {
+        name = "Gemini 4 Neon";
         limit = {
           context = 1048576;
-          output = 32768;
+          output = 65536;
+        };
+      };
+      "gemini-4-helium" = {
+        name = "Gemini 4 Helium";
+        limit = {
+          context = 1048576;
+          output = 65536;
         };
       };
       "gemini-4-hydrogen" = {
@@ -267,26 +275,33 @@ in
     };
   };
 
-  # Self-hosted DeepSeek-V4-Flash on pyn.ru gateway. Reasoning requires
-  # chat_template_kwargs.thinking = true (not enable_thinking).
+  # Self-hosted DeepSeek V4.1 Flash on the pyn.ru gateway. The endpoint keeps
+  # the 1017 name but serves the 1214 build, which returns `reasoning` instead
+  # of `reasoning_content`. The switch is chat_template_kwargs.thinking (not
+  # enable_thinking). Image input, a tool round trip, and a 191k-token prompt
+  # passed on 2026-12-29; served max_model_len is 1048576. The provider ID
+  # stays put so existing sessions still resolve.
   "hhdev-deepseek-v4-flash" = {
-    name = "HHDev DeepSeek V4 Flash";
+    name = "HHDev DeepSeek V4.1 Flash";
     package = "@opencode/ai/providers/openai-compatible";
     settings = {
       baseURL = "https://llm-gateway.pyn.ru/proxy/deepseek-v41-flash-1017/v1";
       apiKey = "{env:OPENAI_API_PYN_KEY}";
     };
     models = {
-      "deepseek-ai/DeepSeek-V41-Flash-1017" = {
-        name = "HHDev DeepSeek V4 Flash";
+      "deepseek-ai/DeepSeek-V4.1-Flash-1214" = {
+        name = "HHDev DeepSeek V4.1 Flash";
         capabilities = {
           tools = true;
-          input = [ "text" ];
+          input = [
+            "text"
+            "image"
+          ];
           output = [ "text" ];
           reasoning.supported = true;
         };
         compatibility = {
-          reasoningField = "reasoning_content";
+          reasoningField = "reasoning";
           maxTokensField = "max_tokens";
         };
         body = {
@@ -295,7 +310,7 @@ in
           };
         };
         limit = {
-          context = 131072;
+          context = 1048576;
           output = 32000;
         };
         cost = {

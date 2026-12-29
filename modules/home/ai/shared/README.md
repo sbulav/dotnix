@@ -1,6 +1,6 @@
 # Model routing maintenance
 
-Model catalog reviewed 2026-11-03 for Claude Code, OpenCode, and ChatGPT Work / Codex.
+Model catalog reviewed 2026-12-29 for Claude Code, OpenCode, and ChatGPT Work / Codex.
 
 `models.nix` owns the current OpenAI/Anthropic catalog, reused by OpenCode
 providers, the direct Anthropic provider on mba13, and the Herdr relay's
@@ -17,7 +17,7 @@ small-model settings unless intentionally changing their cost/latency role.
 OpenCode gateway providers use native V2 entries with `canonical` provider
 inheritance, so upstream limits, pricing, reasoning variants, and capabilities
 reach the custom IDs. Self-hosted limits remain deployment-specific. Gateway
-GPT models explicitly use Responses; Argon retains the gateway's conservative
+GPT models explicitly use Responses; Carbon retains the gateway's conservative
 32,768-token output limit.
 
 ## Evidence behind the refactor
@@ -101,6 +101,8 @@ the September review's observation, not a current package-version assertion.
 - [OpenAI GPT-6 model and migration guidance](https://developers.openai.com/api/docs/guides/latest-model)
 - [OpenAI model catalog](https://developers.openai.com/api/docs/models)
 - [Claude Sonnet 5.5](https://platform.claude.com/docs/en/models/sonnet-5-5/overview)
+- [Claude Sonnet 5.6](https://platform.claude.com/docs/en/models/sonnet-5-6/overview)
+- [Claude Opus 5.6 migration](https://platform.claude.com/docs/en/models/opus-5-6/migration-guide)
 - [Claude Opus 5.5 migration](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide)
 - [Claude Code models and minimum CLI versions](https://code.claude.com/docs/en/model-config)
 - [OpenCode model configuration and variants](https://opencode.ai/v2/docs/models)
