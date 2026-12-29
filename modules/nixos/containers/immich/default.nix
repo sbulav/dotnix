@@ -7,7 +7,6 @@
 with lib;
 with lib.custom;
 let
-  householdDnsSettings = lib.custom.dns.resolvedSettings;
   cfg = config.${namespace}.containers.immich;
 in
 {
@@ -15,11 +14,16 @@ in
     enable = mkBoolOpt false "Enable Immich nixos-container;";
     dataPath = mkOpt str "/tank/immich" "Immich data path on host machine";
     host = mkOpt str "immich.sbulav.ru" "The host to serve Immich on";
-    hostAddress = mkOpt str "172.16.64.10" "With private network, which address to use on Host";
-    localAddress = mkOpt str "172.16.64.109" "With privateNetwork, which address to use in container";
     secret_file = mkOpt str "secrets/serverz/default.yaml" "SOPS secret to get creds from";
   };
   imports = [
+    (import ../shared/shared-container-plumbing.nix {
+      name = "immich";
+      localAddress = "172.16.64.109";
+      secrets = {
+        immich_config = lib.custom.secrets.containers.appConfig "immich";
+      };
+    })
     (import ../shared/shared-adguard-dns-rewrite.nix {
       inherit (cfg) host;
       rewrite_enabled = cfg.enable;
@@ -57,25 +61,11 @@ in
       };
     };
 
-    custom.security.sops.secrets = {
-      # Application config using template
-      "immich_config" = lib.custom.secrets.containers.appConfig "immich" // {
-        sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
-      };
-    };
-    networking.nat = {
-      enable = true;
-      internalInterfaces = [ "ve-immich" ];
-      externalInterface = "enp3s0";
-    };
     containers.immich = {
       ephemeral = true;
       autoStart = true;
 
       bindMounts = {
-        "${config.sops.secrets.immich_config.path}" = {
-          isReadOnly = true;
-        };
         "/var/lib/immich/" = {
           hostPath = "${cfg.dataPath}/";
           isReadOnly = false;
@@ -89,10 +79,6 @@ in
           isReadOnly = false;
         };
       };
-      privateNetwork = true;
-      # Need to add 172.16.64.0/18 on router
-      hostAddress = "${cfg.hostAddress}";
-      localAddress = "${cfg.localAddress}";
 
       config = _: {
         systemd.tmpfiles.rules = [
@@ -118,12 +104,6 @@ in
             enable = true;
             allowedTCPPorts = [ 2283 ];
           };
-          useHostResolvConf = false;
-        };
-
-        services.resolved = {
-          enable = true;
-          settings.Resolve = householdDnsSettings;
         };
         system.stateVersion = "24.11";
       };

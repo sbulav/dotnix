@@ -8,7 +8,7 @@
 with lib;
 with lib.custom;
 let
-  cfg = config.${namespace}.containers.loki;
+  cfg = config.${namespace}.services.loki;
 
   # Loki reads a zero duration as "keep forever", and "0s", "0h", "0m" and
   # "0m0s" are all zero. Accept only a single positive Go duration.
@@ -16,7 +16,14 @@ let
   periodIsPositive = periodMatch != null && toInt (elemAt periodMatch 0) > 0;
 in
 {
-  options.${namespace}.containers.loki = with types; {
+  # Runs on the host, not in a container. The old names keep working.
+  imports = lib.custom.mkRenamedFromContainers namespace "loki" [
+    "enable"
+    "retention.enable"
+    "retention.period"
+  ];
+
+  options.${namespace}.services.loki = with types; {
     enable = mkBoolOpt false "Enable the loki monitoring service ;";
 
     retention = {
@@ -33,7 +40,7 @@ in
       {
         assertion = cfg.retention.enable -> periodIsPositive;
         message = ''
-          custom.containers.loki.retention.period is "${cfg.retention.period}", which is not a single
+          custom.services.loki.retention.period is "${cfg.retention.period}", which is not a single
           positive Go duration. A zero duration ("0s", "0h", "0m0s", ...) means "keep forever" to Loki,
           which silently defeats the option. Retention is enabled, so set a real period — e.g. "720h"
           (30 days) or "30d" — or set retention.enable = false instead.

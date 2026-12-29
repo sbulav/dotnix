@@ -53,7 +53,7 @@ New database metrics remain unknown until their respective timers run on beez.
 - [Replace a Zanoza disk](docs/zanoza-disk-replacement.md)
 - [Operate monitoring on Beez](docs/monitoring-migration.md)
 - [Interpret the backup checks](modules/nixos/services/zanoza-external-monitoring/README.md)
-- [Recover Immich, photos and OpenCloud](modules/nixos/containers/restic/README.md)
+- [Recover Immich, photos and OpenCloud](modules/nixos/services/restic/README.md)
 
 ## Credits
 

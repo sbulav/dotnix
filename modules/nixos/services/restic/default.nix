@@ -8,7 +8,7 @@
 with lib;
 with lib.custom;
 let
-  cfg = config.${namespace}.containers.restic;
+  cfg = config.${namespace}.services.restic;
   opencloudCfg = config.${namespace}.containers.opencloud;
 
   repository = "sftp:${cfg.backup_user}@${cfg.backup_host}:/mnt/ext/backup_zanoza";
@@ -285,7 +285,7 @@ let
   };
 in
 {
-  options.${namespace}.containers.restic = with types; {
+  options.${namespace}.services.restic = with types; {
     enable = mkBoolOpt false "Enable the restic backup service";
     backup_user =
       mkOpt str "sab"
@@ -309,23 +309,36 @@ in
       enableTest = mkBoolOpt true "Provide manual notification test units";
     };
     email = {
-      enable = mkBoolOpt true "Fall back to email (custom.containers.msmtp) when Telegram delivery fails";
+      enable = mkBoolOpt true "Fall back to email (custom.services.msmtp) when Telegram delivery fails";
       recipient = mkOpt str "bulavintsev.sergey@gmail.com" "Fallback notification recipient";
     };
   };
 
-  imports = [
+  # Runs on the host, not in a container. The old names keep working.
+  imports = lib.custom.mkRenamedFromContainers namespace "restic" [
+    "enable"
+    "backup_host"
+    "backup_host_key"
+    "backup_user"
+    "secret_file"
+    "email.enable"
+    "email.recipient"
+    "telegram.enable"
+    "telegram.enableTest"
+    "telegram.chatId"
+    "telegram.errorLogLines"
+    "telegram.proxyUrl"
   ];
 
   config = mkIf cfg.enable {
     assertions = [
       {
         assertion = !opencloudCfg.enable || cfg.backup_host_key != "";
-        message = "custom.containers.restic.backup_host_key must be set: the OpenCloud backup job runs as root with strict host key checking";
+        message = "custom.services.restic.backup_host_key must be set: the OpenCloud backup job runs as root with strict host key checking";
       }
       {
-        assertion = !cfg.email.enable || config.${namespace}.containers.msmtp.enable;
-        message = "custom.containers.restic.email.enable requires custom.containers.msmtp.enable (the fallback sends through msmtp)";
+        assertion = !cfg.email.enable || config.${namespace}.services.msmtp.enable;
+        message = "custom.services.restic.email.enable requires custom.services.msmtp.enable (the fallback sends through msmtp)";
       }
     ];
 

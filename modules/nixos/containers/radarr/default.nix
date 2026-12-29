@@ -63,7 +63,6 @@
 with lib;
 with lib.custom;
 let
-  householdDnsSettings = lib.custom.dns.resolvedSettings;
   cfg = config.${namespace}.containers.radarr;
   mediaGid = 2000;
 in
@@ -77,10 +76,12 @@ in
         "Reject releases larger than this many GiB (Settings → Indexers → Maximum Size); 0 = unlimited";
     preferUhd = mkBoolOpt false "Require HD/UHD sources and prefer UHD in active/default quality profiles";
     host = mkOpt str "radarr.sbulav.ru" "The host to serve radarr on";
-    hostAddress = mkOpt str "172.16.64.10" "With private network, which address to use on Host";
-    localAddress = mkOpt str "172.16.64.116" "With privateNetwork, which address to use in container";
   };
   imports = [
+    (import ../shared/shared-container-plumbing.nix {
+      name = "radarr";
+      localAddress = "172.16.64.116";
+    })
     (import ../shared/shared-adguard-dns-rewrite.nix {
       inherit (cfg) host;
       rewrite_enabled = cfg.enable;
@@ -100,12 +101,6 @@ in
         "172.16.64.0/24"
         "192.168.80.0/20"
       ];
-    };
-
-    networking.nat = {
-      enable = true;
-      internalInterfaces = [ "ve-radarr" ];
-      externalInterface = "enp3s0";
     };
 
     # `radarr-requeue` — kick oversized in-flight downloads out of the
@@ -149,10 +144,6 @@ in
           isReadOnly = false;
         };
       };
-      privateNetwork = true;
-      inherit (cfg) hostAddress;
-      inherit (cfg) localAddress;
-
       config =
         { ... }:
         {
@@ -190,12 +181,6 @@ in
               enable = true;
               allowedTCPPorts = [ 7878 ];
             };
-            useHostResolvConf = false;
-          };
-
-          services.resolved = {
-            enable = true;
-            settings.Resolve = householdDnsSettings;
           };
           system.stateVersion = "26.05";
         };

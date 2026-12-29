@@ -7,7 +7,6 @@
 with lib;
 with lib.custom;
 let
-  householdDnsSettings = lib.custom.dns.resolvedSettings;
   cfg = config.${namespace}.containers.homepage;
   ctr = config.${namespace}.containers;
   # A dashboard entry exists only while its service's container is enabled;
@@ -22,12 +21,18 @@ in
   options.${namespace}.containers.homepage = with types; {
     enable = mkBoolOpt false "Enable homepage nixos-container;";
     host = mkOpt str "homepage.sbulav.ru" "The host to serve homepage on";
-    hostAddress = mkOpt str "172.16.64.10" "With private network, which address to use on Host";
-    localAddress = mkOpt str "172.16.64.101" "With privateNetwork, which address to use in container";
     secret_file = mkOpt str "secrets/zanoza/default.yaml" "SOPS secret to get creds from";
   };
 
   imports = [
+    (import ../shared/shared-container-plumbing.nix {
+      name = "homepage";
+      localAddress = "172.16.64.101";
+      nat = false;
+      secrets = {
+        homepage-env = lib.custom.secrets.containers.envFileWithRestart "homepage";
+      };
+    })
     (import ../shared/shared-adguard-dns-rewrite.nix {
       host = "${cfg.host}";
       rewrite_enabled = cfg.enable;
@@ -54,26 +59,9 @@ in
       };
     };
 
-    custom.security.sops.secrets = {
-      # Environment file using template
-      "homepage-env" = lib.custom.secrets.containers.envFileWithRestart "homepage" // {
-        sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
-      };
-    };
     containers.homepage = {
       ephemeral = true;
       autoStart = true;
-
-      privateNetwork = true;
-      # Need to add 172.16.64.0/18 on router
-      hostAddress = "${cfg.hostAddress}";
-      localAddress = "${cfg.localAddress}";
-
-      bindMounts = {
-        "${config.sops.secrets."homepage-env".path}" = {
-          isReadOnly = true;
-        };
-      };
 
       config = _: {
         services.homepage-dashboard = {
@@ -503,12 +491,6 @@ in
             enable = true;
             allowedTCPPorts = [ 8082 ];
           };
-          useHostResolvConf = false;
-        };
-
-        services.resolved = {
-          enable = true;
-          settings.Resolve = householdDnsSettings;
         };
         system.stateVersion = "24.11";
       };

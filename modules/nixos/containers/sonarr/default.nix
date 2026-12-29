@@ -41,7 +41,6 @@
 with lib;
 with lib.custom;
 let
-  householdDnsSettings = lib.custom.dns.resolvedSettings;
   cfg = config.${namespace}.containers.sonarr;
   mediaGid = 2000;
 in
@@ -54,10 +53,12 @@ in
     preferUhd = mkBoolOpt false "Require HD/UHD sources and prefer UHD in active/default quality profiles";
     maxReleaseSizeGB = mkOpt int 0 "Maximum release size in GiB; 0 = unlimited";
     host = mkOpt str "sonarr.sbulav.ru" "The host to serve sonarr on";
-    hostAddress = mkOpt str "172.16.64.10" "With private network, which address to use on Host";
-    localAddress = mkOpt str "172.16.64.114" "With privateNetwork, which address to use in container";
   };
   imports = [
+    (import ../shared/shared-container-plumbing.nix {
+      name = "sonarr";
+      localAddress = "172.16.64.114";
+    })
     (import ../shared/shared-adguard-dns-rewrite.nix {
       inherit (cfg) host;
       rewrite_enabled = cfg.enable;
@@ -77,12 +78,6 @@ in
         "172.16.64.0/24"
         "192.168.80.0/20"
       ];
-    };
-
-    networking.nat = {
-      enable = true;
-      internalInterfaces = [ "ve-sonarr" ];
-      externalInterface = "enp3s0";
     };
 
     # Refuse to start when the tank/media dataset is not mounted — otherwise
@@ -112,10 +107,6 @@ in
           isReadOnly = false;
         };
       };
-      privateNetwork = true;
-      inherit (cfg) hostAddress;
-      inherit (cfg) localAddress;
-
       config =
         { pkgs, ... }:
         let
@@ -181,12 +172,6 @@ in
               enable = true;
               allowedTCPPorts = [ 8989 ];
             };
-            useHostResolvConf = false;
-          };
-
-          services.resolved = {
-            enable = true;
-            settings.Resolve = householdDnsSettings;
           };
           system.stateVersion = "26.05";
         };

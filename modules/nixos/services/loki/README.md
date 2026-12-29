@@ -1,11 +1,11 @@
 # Loki retention
 
-`custom.containers.loki.retention` gives the Loki instance a finite retention
+`custom.services.loki.retention` gives the Loki instance a finite retention
 window. It is **off by default**: enabling it is a per-host decision whose first
 compaction pass permanently deletes every chunk older than the period.
 
 ```nix
-custom.containers.loki = {
+custom.services.loki = {
   enable = true;
   retention.enable = true;      # opt in, per host
   # retention.period = "720h";  # default: 30 days
@@ -85,7 +85,7 @@ the oldest data from 2025-01.
 
 Say it plainly: **the first activation with `retention.enable = true` deletes
 everything older than the period.** No restic job covers `/var/lib/loki` (the jobs in
-`modules/nixos/containers/restic` back up opencloud, `/tank/immich` and
+`modules/nixos/services/restic` back up opencloud, `/tank/immich` and
 `/tank/photos` only), so the copy below is the only backup that will exist:
 
 ```

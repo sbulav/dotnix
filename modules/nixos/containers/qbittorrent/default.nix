@@ -27,7 +27,6 @@
 with lib;
 with lib.custom;
 let
-  householdDnsSettings = lib.custom.dns.resolvedSettings;
   cfg = config.${namespace}.containers.qbittorrent;
   mediaGid = 2000;
 in
@@ -37,12 +36,14 @@ in
     dataPath = mkOpt str "/tank/qbittorrent" "qBittorrent state path on host machine";
     mediaPath = mkOpt str "/tank/media" "Shared arr media path on host machine";
     host = mkOpt str "qbittorrent.sbulav.ru" "The host to serve qbittorrent on";
-    hostAddress = mkOpt str "172.16.64.10" "With private network, which address to use on Host";
-    localAddress = mkOpt str "172.16.64.115" "With privateNetwork, which address to use in container";
     webuiPort = mkOpt port 8080 "qBittorrent WebUI port";
     torrentingPort = mkOpt port 56881 "qBittorrent peer port (forwarded from host)";
   };
   imports = [
+    (import ../shared/shared-container-plumbing.nix {
+      name = "qbittorrent";
+      localAddress = "172.16.64.115";
+    })
     (import ../shared/shared-adguard-dns-rewrite.nix {
       inherit (cfg) host;
       rewrite_enabled = cfg.enable;
@@ -62,12 +63,6 @@ in
         "172.16.64.0/24"
         "192.168.80.0/20"
       ];
-    };
-
-    networking.nat = {
-      enable = true;
-      internalInterfaces = [ "ve-qbittorrent" ];
-      externalInterface = "enp3s0";
     };
 
     # Incoming peer connections for seeding reach the container via DNAT.
@@ -103,9 +98,6 @@ in
           isReadOnly = false;
         };
       };
-      privateNetwork = true;
-      inherit (cfg) hostAddress;
-      inherit (cfg) localAddress;
       forwardPorts = [
         {
           containerPort = cfg.torrentingPort;
@@ -176,12 +168,6 @@ in
               ];
               allowedUDPPorts = [ cfg.torrentingPort ];
             };
-            useHostResolvConf = false;
-          };
-
-          services.resolved = {
-            enable = true;
-            settings.Resolve = householdDnsSettings;
           };
           system.stateVersion = "26.05";
         };

@@ -53,7 +53,6 @@
 with lib;
 with lib.custom;
 let
-  householdDnsSettings = lib.custom.dns.resolvedSettings;
   cfg = config.${namespace}.containers.prowlarr;
 in
 {
@@ -68,10 +67,12 @@ in
     secret_file = mkOpt str "secrets/zanoza/default.yaml" "SOPS file with the filmix-env secret";
     dataPath = mkOpt str "/tank/prowlarr" "Prowlarr state path on host machine";
     host = mkOpt str "prowlarr.sbulav.ru" "The host to serve prowlarr on";
-    hostAddress = mkOpt str "172.16.64.10" "With private network, which address to use on Host";
-    localAddress = mkOpt str "172.16.64.113" "With privateNetwork, which address to use in container";
   };
   imports = [
+    (import ../shared/shared-container-plumbing.nix {
+      name = "prowlarr";
+      localAddress = "172.16.64.113";
+    })
     (import ../shared/shared-adguard-dns-rewrite.nix {
       inherit (cfg) host;
       rewrite_enabled = cfg.enable;
@@ -91,12 +92,6 @@ in
         "172.16.64.0/24"
         "192.168.80.0/20"
       ];
-    };
-
-    networking.nat = {
-      enable = true;
-      internalInterfaces = [ "ve-prowlarr" ];
-      externalInterface = "enp3s0";
     };
 
     custom.security.sops.secrets = mkIf cfg.enableFilmix {
@@ -122,9 +117,6 @@ in
           isReadOnly = true;
         };
       };
-      privateNetwork = true;
-      inherit (cfg) hostAddress;
-      inherit (cfg) localAddress;
 
       config = _: {
         services.prowlarr = {
@@ -183,12 +175,6 @@ in
             enable = true;
             allowedTCPPorts = [ 9696 ];
           };
-          useHostResolvConf = false;
-        };
-
-        services.resolved = {
-          enable = true;
-          settings.Resolve = householdDnsSettings;
         };
         system.stateVersion = "26.05";
       };

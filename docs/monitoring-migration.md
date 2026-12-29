@@ -3,12 +3,12 @@
 For missing metrics, query `up` in Prometheus and filter by `host` and
 `job`. Check node and SMART targets separately. An offline desktop is
 expected. For a server, compare the affected target with the
-[Prometheus configuration](../modules/nixos/containers/prometheus/default.nix)
+[Prometheus configuration](../modules/nixos/services/prometheus/default.nix)
 and check the corresponding exporter on that host.
 
 For missing logs, filter by the same host in Loki. Check
 [Alloy](../modules/nixos/services/alloy/default.nix) on the source host and
-[Loki](../modules/nixos/containers/loki/default.nix) on beez.
+[Loki](../modules/nixos/services/loki/default.nix) on beez.
 
 ## When zanoza is down
 

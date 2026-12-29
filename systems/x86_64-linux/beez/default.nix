@@ -68,7 +68,7 @@ in
     hostMappings = lib.custom.dns.hostMappings;
   };
 
-  custom.containers = {
+  custom.services = {
     prometheus = {
       enable = true;
       publishWeb = false;
@@ -124,6 +124,9 @@ in
       enable = true;
       retention.enable = true;
     };
+  };
+
+  custom.containers = {
     # Published by this host's Traefik (below) so dashboards stay reachable
     # while zanoza or the work site is down. Authelia lives on zanoza, so the
     # public route skips `auth-chain`; Grafana's own login guards it.
@@ -409,7 +412,7 @@ in
   system.nix.noctaliaCache = true;
 
   # Email service for notifications
-  custom.containers.msmtp = {
+  custom.services.msmtp = {
     enable = true;
     secret_file = "secrets/beez/default.yaml";
   };

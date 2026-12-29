@@ -381,7 +381,7 @@ in
           enable = true;
           recipient = "";
           fromName = "${hostName} notifications";
-          # Matches the shared custom.containers.msmtp module (account `gmail`).
+          # Matches the shared custom.services.msmtp module (account `gmail`).
           fromAddress = "zppfan@gmail.com";
           account = "gmail";
         }

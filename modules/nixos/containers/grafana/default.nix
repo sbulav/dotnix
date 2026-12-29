@@ -8,7 +8,6 @@
 with lib;
 with lib.custom;
 let
-  householdDnsSettings = lib.custom.dns.resolvedSettings;
   cfg = config.${namespace}.containers.grafana;
 in
 {
@@ -25,12 +24,32 @@ in
       `auth-chain` and relies on Grafana's own login instead.'';
     dataPath = mkOpt str "/tank/grafana" "Grafana data path on host machine";
     host = mkOpt str "grafana.sbulav.ru" "The host to serve grafana on";
-    hostAddress = mkOpt str "172.16.64.10" "With private network, which address to use on Host";
-    localAddress = mkOpt str "172.16.64.112" "With privateNetwork, which address to use in container";
     secret_file = mkOpt str "secrets/zanoza/default.yaml" "SOPS secret to get creds from";
   };
 
   imports = [
+    # Reachability depends on the host. On zanoza the router routes
+    # 172.16.64.0/18 here, so the container answers the LAN directly. On
+    # beez the container sits at 172.16.65.112 -- inside that same /18, so
+    # the router still sends LAN traffic to zanoza -- and is reached only
+    # through beez's own host-network Traefik.
+    (import ../shared/shared-container-plumbing.nix {
+      name = "grafana";
+      localAddress = "172.16.64.112";
+      nat = false;
+      secrets = {
+        # Shared templates with grafana-specific UID requirements (UID 196).
+        "grafana/oidc_client_secret" = lib.custom.secrets.special.grafana.oidcClientSecret;
+        "grafana/admin_password" = lib.custom.secrets.special.grafana.adminPassword;
+        "grafana/telegram-token" = lib.custom.secrets.special.grafana.telegramBot // {
+          key = "telegram-notifications-bot-token";
+        };
+        "grafana/email-password" = lib.custom.secrets.special.grafana.emailPassword // {
+          key = "shared/email-password";
+        };
+        "grafana/secret_key" = lib.custom.secrets.special.grafana.secretKey;
+      };
+    })
     (import ../shared/shared-adguard-dns-rewrite.nix {
       inherit (cfg) host;
       rewrite_enabled = cfg.enable;
@@ -79,30 +98,6 @@ in
     (mkIf cfg.enable {
       # The container needs outbound SMTP and the host DNS port forward.
       networking.nat.internalInterfaces = [ "ve-grafana" ];
-
-      # Use shared templates with grafana-specific UID requirements
-      custom.security.sops.secrets = lib.mkMerge [
-        # Grafana special templates (UID 196)
-        {
-          "grafana/oidc_client_secret" = lib.custom.secrets.special.grafana.oidcClientSecret // {
-            sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
-          };
-          "grafana/admin_password" = lib.custom.secrets.special.grafana.adminPassword // {
-            sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
-          };
-          "grafana/telegram-token" = lib.custom.secrets.special.grafana.telegramBot // {
-            key = "telegram-notifications-bot-token";
-            sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
-          };
-          "grafana/email-password" = lib.custom.secrets.special.grafana.emailPassword // {
-            key = "shared/email-password";
-            sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
-          };
-          "grafana/secret_key" = lib.custom.secrets.special.grafana.secretKey // {
-            sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
-          };
-        }
-      ];
       # Allow grafana to read all exporters via trusted interface
       networking.firewall.trustedInterfaces = [ "ve-grafana" ];
       # Match the container's pinned grafana ids; an unpinned group landed on
@@ -111,36 +106,11 @@ in
       containers.grafana = {
         ephemeral = true;
         autoStart = true;
-        privateNetwork = true;
-        # Reachability depends on the host. On zanoza the router routes
-        # 172.16.64.0/18 here, so the container answers the LAN directly. On
-        # beez the container sits at 172.16.65.112 -- inside that same /18, so
-        # the router still sends LAN traffic to zanoza -- and is reached only
-        # through beez's own host-network Traefik.
-        hostAddress = "${cfg.hostAddress}";
-        localAddress = "${cfg.localAddress}";
 
-        # Mounting Cloudflare creds(email and dns api token) as file
         bindMounts = {
           "/var/lib/grafana/data" = {
             hostPath = "${cfg.dataPath}/data/";
             isReadOnly = false;
-          };
-
-          "${config.sops.secrets."grafana/oidc_client_secret".path}" = {
-            isReadOnly = true;
-          };
-          "${config.sops.secrets."grafana/admin_password".path}" = {
-            isReadOnly = true;
-          };
-          "${config.sops.secrets."grafana/telegram-token".path}" = {
-            isReadOnly = true;
-          };
-          "${config.sops.secrets."grafana/email-password".path}" = {
-            isReadOnly = true;
-          };
-          "${config.sops.secrets."grafana/secret_key".path}" = {
-            isReadOnly = true;
           };
         };
 
@@ -153,7 +123,7 @@ in
             declarativePlugins = [
               pkgs.grafanaPlugins.prometheus
             ]
-            ++ optional config.${namespace}.containers.loki.enable pkgs.grafanaPlugins.loki;
+            ++ optional config.${namespace}.services.loki.enable pkgs.grafanaPlugins.loki;
             settings = {
               server = {
                 protocol = "http";
@@ -274,7 +244,7 @@ in
                       isDefault = true;
                     };
                     loki =
-                      if config.${namespace}.containers.loki.enable then
+                      if config.${namespace}.services.loki.enable then
                         [
                           {
                             name = "Loki";
@@ -361,7 +331,7 @@ in
                     else
                       [ ];
                   logs =
-                    if config.${namespace}.containers.loki.enable then
+                    if config.${namespace}.services.loki.enable then
                       [
                         {
                           name = "Logs dashboard";
@@ -409,7 +379,7 @@ in
                     else
                       [ ];
                   nut =
-                    if cfg.remoteDashboards || config.${namespace}.containers.ups.enable then
+                    if cfg.remoteDashboards || config.${namespace}.services.ups.enable then
                       [
                         {
                           name = "UPS info via NUT prometheus exporter";
@@ -450,13 +420,6 @@ in
               enable = true;
               allowedTCPPorts = [ 3000 ];
             };
-
-            useHostResolvConf = false;
-          };
-
-          services.resolved = {
-            enable = true;
-            settings.Resolve = householdDnsSettings;
           };
           system.stateVersion = "24.11";
         };

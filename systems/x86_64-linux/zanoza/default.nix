@@ -72,24 +72,6 @@
   };
 
   custom.services = {
-    ipcamCleanup.enable = true;
-    ipcamJpegFix.enable = true;
-    logrotate = {
-      enable = true;
-      # These log directories are owned by container uids that have no host user
-      # names, so rotation stays as root and `su root root` (the default) is
-      # what silences logrotate's parent-directory permission check.
-      rules = {
-        authelia.files = [ "/tank/authelia/logs/*.log" ];
-        qbittorrent.files = [ "/tank/torrents/log/*.log" ];
-        traefik.files = [ "/tank/traefik/logs/*.log" ];
-        sing-box.files = [ "/tank/sing-box/logs/*.log" ];
-      };
-    };
-  };
-
-  custom.containers = {
-    # {{{ Services on OS
     msmtp = {
       enable = true;
       secret_file = "secrets/zanoza/default.yaml";
@@ -115,6 +97,24 @@
       ];
       restrictedClients = [ "192.168.80.0/20" ];
     };
+    ipcamCleanup.enable = true;
+    ipcamJpegFix.enable = true;
+    logrotate = {
+      enable = true;
+      # These log directories are owned by container uids that have no host user
+      # names, so rotation stays as root and `su root root` (the default) is
+      # what silences logrotate's parent-directory permission check.
+      rules = {
+        authelia.files = [ "/tank/authelia/logs/*.log" ];
+        qbittorrent.files = [ "/tank/torrents/log/*.log" ];
+        traefik.files = [ "/tank/traefik/logs/*.log" ];
+        sing-box.files = [ "/tank/sing-box/logs/*.log" ];
+      };
+    };
+  };
+
+  custom.containers = {
+    # {{{ Ingress, on the host network
     traefik = {
       enable = true;
       cf_secret_file = "secrets/zanoza/default.yaml";
@@ -381,11 +381,11 @@
   # Prometheus runs on beez; its public route stays on this ingress. Grafana
   # runs on beez too but beez publishes it itself, so dashboards survive a
   # zanoza / work-site outage (grafana.sbulav.ru points at the home site).
-  custom.containers.prometheus.remoteBackend = "http://${lib.custom.dns.hosts.beez}:9090";
+  custom.services.prometheus.remoteBackend = "http://${lib.custom.dns.hosts.beez}:9090";
 
   containers.homepage =
     let
-      prometheus = config.custom.containers.prometheus;
+      prometheus = config.custom.services.prometheus;
       prometheusUrl = "https://${prometheus.host}";
       grafanaUrl = "https://grafana.sbulav.ru";
     in

@@ -8,15 +8,18 @@
 with lib;
 with lib.custom;
 let
-  cfg = config.${namespace}.containers.msmtp;
+  cfg = config.${namespace}.services.msmtp;
 in
 {
-  options.${namespace}.containers.msmtp = with types; {
+  options.${namespace}.services.msmtp = with types; {
     enable = mkBoolOpt false "Enable the msmtp email service ;";
     secret_file = mkOpt str "secrets/zanoza/default.yaml" "SOPS secret to get creds from";
   };
 
-  imports = [
+  # Runs on the host, not in a container. The old names keep working.
+  imports = lib.custom.mkRenamedFromContainers namespace "msmtp" [
+    "enable"
+    "secret_file"
   ];
 
   config = mkIf cfg.enable {
