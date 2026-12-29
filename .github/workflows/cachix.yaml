@@ -73,6 +73,37 @@ jobs:
       - name: Verify the committed lock file is unchanged
         run: git diff --exit-code -- flake.lock
 
+  # Reports what the pull request changes in every host, home and output.
+  # Differences are for the reviewer to judge, so only a comparison that
+  # could not run (any status but 0 and 1) fails.
+  parity:
+    name: Report configuration differences
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      # HEAD is the merge commit; its first parent is the target branch.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: cachix/install-nix-action@v32.1.1
+
+      - name: Compare with the target branch
+        run: |
+          expected=()
+          if ! git diff --quiet HEAD^1 HEAD -- scripts/parity/expected.toml; then
+            expected=(--expected scripts/parity/expected.toml)
+          fi
+          status=0
+          scripts/parity/parity.py --jobs 2 compare HEAD^1 HEAD \
+            "${expected[@]}" --output report.md || status=$?
+          if [ -e report.md ]; then cat report.md >> "$GITHUB_STEP_SUMMARY"; fi
+          # Differences (1) are for the reviewer; a failed comparison (2) is not.
+          [ "$status" -le 1 ]
+
   # Every live NixOS host is built, so a green run means each closure actually
   # builds. Lock file maintenance still needs manual rollout review.
   build:
