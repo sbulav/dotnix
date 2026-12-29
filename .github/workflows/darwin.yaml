@@ -1,0 +1,31 @@
+name: Build Darwin and upload to Cachix
+
+# Separate from cachix.yaml because macOS runners are often unavailable, and a
+# job that never gets one is cancelled and fails the whole run.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"
+
+env:
+  CACHIX_BINARY_CACHE: dotnix
+
+jobs:
+  build:
+    name: Build Darwin mba13
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: cachix/install-nix-action@v32.1.1
+
+      - uses: cachix/cachix-action@v18
+        with:
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          name: ${{ env.CACHIX_BINARY_CACHE }}
+
+      - name: Build committed output
+        run: nix build --no-link --no-write-lock-file --print-build-logs .#darwinConfigurations.mba13.config.system.build.toplevel
+
+      - name: Verify the committed lock file is unchanged
+        run: git diff --exit-code -- flake.lock

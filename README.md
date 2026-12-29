@@ -18,7 +18,8 @@ a change.
 
 [CI](.github/workflows/cachix.yaml) checks formatting, runs `statix` and
 `deadnix`, builds the flake checks, evaluates every system and home profile,
-and builds all four systems from the committed lock file.
+and builds the three NixOS systems from the committed lock file.
+[A nightly workflow](.github/workflows/darwin.yaml) builds the Darwin system.
 
 ## Daily use
 

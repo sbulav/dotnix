@@ -3,11 +3,14 @@ name: Validate flake and upload builds to Cachix
 on:
   pull_request:
   workflow_dispatch:
-  schedule:
-    - cron: "0 0 * * *"
   push:
     branches:
       - main
+
+# A newer commit supersedes the run for the previous one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   CACHIX_BINARY_CACHE: dotnix
@@ -44,6 +47,8 @@ jobs:
       - name: Verify the committed lock file is unchanged
         run: git diff --exit-code -- flake.lock
 
+  # NixOS hosts are evaluated by their builds below. Darwin is only evaluated
+  # here; darwin.yaml builds it nightly.
   evaluate:
     name: Evaluate ${{ matrix.name }}
     runs-on: ubuntu-latest
@@ -51,9 +56,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: all NixOS configurations
-            target: .#nixosConfigurations
-            apply: 'configs: builtins.mapAttrs (_: config: config.config.system.build.toplevel.drvPath) configs'
           - name: all Darwin configurations
             target: .#darwinConfigurations
             apply: 'configs: builtins.mapAttrs (_: config: config.config.system.build.toplevel.drvPath) configs'
@@ -71,33 +73,25 @@ jobs:
       - name: Verify the committed lock file is unchanged
         run: git diff --exit-code -- flake.lock
 
-  # Every live host is built, so a green run means each closure actually
+  # Every live NixOS host is built, so a green run means each closure actually
   # builds. Lock file maintenance still needs manual rollout review.
   build:
     name: Build ${{ matrix.name }}
-    needs: [quality, evaluate]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: NixOS mz
-            os: ubuntu-latest
             target: .#nixosConfigurations.mz.config.system.build.toplevel
           - name: NixOS zanoza
-            os: ubuntu-latest
             target: .#nixosConfigurations.zanoza.config.system.build.toplevel
           - name: NixOS beez
-            os: ubuntu-latest
             target: .#nixosConfigurations.beez.config.system.build.toplevel
-          - name: Darwin mba13
-            os: macos-15
-            target: .#darwinConfigurations.mba13.config.system.build.toplevel
     steps:
       - uses: actions/checkout@v7
 
       - name: Free disk space
-        if: runner.os == 'Linux'
         uses: endersonmenezes/free-disk-space@v4
         with:
           remove_android: true
