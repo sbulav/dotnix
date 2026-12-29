@@ -79,6 +79,7 @@ with lib.custom;
       };
       openconnect = {
         enable = true;
+        workproxyGateway = "sab@mz";
       };
       sops = {
         enable = true;

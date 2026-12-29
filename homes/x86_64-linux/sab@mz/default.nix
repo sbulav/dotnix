@@ -161,6 +161,8 @@ in
       vault = enabled;
       openconnect = {
         enable = true;
+        # mba13's LAN lease, also used by the herdr relay on zanoza.
+        workproxyGateway = "sab@192.168.92.136";
         routes.lanGateway = "192.168.89.1";
       };
       sops = {

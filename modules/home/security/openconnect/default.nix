@@ -528,6 +528,10 @@ in
       OPENCONNECT_PW, or OPENCONNECT_SERVER are absent from the environment.
     '';
     disableDtls = mkBoolOpt true "Whether to disable DTLS for the OpenConnect session.";
+    workproxyGateway = mkOpt (nullOr str) null ''
+      SSH destination running the work VPN. Set it to install workproxy
+      for local SOCKS5 access through that host.
+    '';
 
     routes = {
       lanCidr = mkOpt str "192.168.0.0/16" "The VPN-pushed LAN route to remove after connecting.";
@@ -562,6 +566,15 @@ in
     home.packages = [
       cfg.package
       vpnScript
-    ];
+    ]
+    ++ optional (cfg.workproxyGateway != null) (
+      pkgs.writeShellApplication {
+        name = "workproxy";
+        text = ''
+          gateway=${escapeShellArg cfg.workproxyGateway}
+        ''
+        + builtins.readFile ./workproxy.sh;
+      }
+    );
   };
 }
