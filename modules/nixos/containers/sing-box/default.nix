@@ -541,7 +541,7 @@ in
             "Optional curl proxy URL for api.telegram.org (zanoza reaches it only through the sing-box SOCKS proxy)";
       };
       email = {
-        enable = mkBoolOpt false "Fall back to email (custom.containers.msmtp) when Telegram delivery fails";
+        enable = mkBoolOpt false "Fall back to email (custom.services.msmtp) when Telegram delivery fails";
         recipient = mkOpt str "" "Fallback notification recipient";
       };
     };
@@ -556,8 +556,8 @@ in
   config = mkIf cfg.enable {
     assertions = [
       {
-        assertion = !cfg.notify.email.enable || config.${namespace}.containers.msmtp.enable;
-        message = "custom.containers.sing-box.notify.email.enable requires custom.containers.msmtp.enable";
+        assertion = !cfg.notify.email.enable || config.${namespace}.services.msmtp.enable;
+        message = "custom.containers.sing-box.notify.email.enable requires custom.services.msmtp.enable";
       }
       {
         assertion = !cfg.notify.email.enable || cfg.notify.email.recipient != "";

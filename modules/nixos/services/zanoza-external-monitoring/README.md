@@ -106,7 +106,7 @@ version and extensions with `immich-recovery.nix`, check free space on beez,
 and inspect `journalctl -u zanoza-backup-verify -u immich-db-rehearsal`.
 Check the source dump schedule and the last Restic snapshot time for a
 freshness alert. The drill does not start Immich or validate every media
-file. See the [recovery procedures](../../containers/restic/README.md).
+file. See the [recovery procedures](../restic/README.md).
 
 ## Metrics
 

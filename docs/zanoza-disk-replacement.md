@@ -34,7 +34,7 @@ watched (step 6) instead.
 Do not start a resilver without fresh backups: the resilver reads every other
 disk in full and is when a second failure is most likely.
 
-The nightly restic jobs (see `modules/nixos/containers/restic/README.md`) push
+The nightly restic jobs (see `modules/nixos/services/restic/README.md`) push
 to beez. Beez checks each job's newest snapshot every 30 minutes and alerts
 when one is older than 36 hours. On beez:
 

@@ -153,7 +153,7 @@ in
             declarativePlugins = [
               pkgs.grafanaPlugins.prometheus
             ]
-            ++ optional config.${namespace}.containers.loki.enable pkgs.grafanaPlugins.loki;
+            ++ optional config.${namespace}.services.loki.enable pkgs.grafanaPlugins.loki;
             settings = {
               server = {
                 protocol = "http";
@@ -274,7 +274,7 @@ in
                       isDefault = true;
                     };
                     loki =
-                      if config.${namespace}.containers.loki.enable then
+                      if config.${namespace}.services.loki.enable then
                         [
                           {
                             name = "Loki";
@@ -361,7 +361,7 @@ in
                     else
                       [ ];
                   logs =
-                    if config.${namespace}.containers.loki.enable then
+                    if config.${namespace}.services.loki.enable then
                       [
                         {
                           name = "Logs dashboard";
@@ -409,7 +409,7 @@ in
                     else
                       [ ];
                   nut =
-                    if cfg.remoteDashboards || config.${namespace}.containers.ups.enable then
+                    if cfg.remoteDashboards || config.${namespace}.services.ups.enable then
                       [
                         {
                           name = "UPS info via NUT prometheus exporter";

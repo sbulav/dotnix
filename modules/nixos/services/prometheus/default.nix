@@ -7,10 +7,19 @@
 with lib;
 with lib.custom;
 let
-  cfg = config.${namespace}.containers.prometheus;
+  cfg = config.${namespace}.services.prometheus;
 in
 {
-  options.${namespace}.containers.prometheus = with types; {
+  # Runs on the host, not in a container. The old names keep working.
+  imports = lib.custom.mkRenamedFromContainers namespace "prometheus" [
+    "enable"
+    "host"
+    "publishWeb"
+    "remoteBackend"
+    "scrapeConfigs"
+  ];
+
+  options.${namespace}.services.prometheus = with types; {
     enable = mkBoolOpt false "Enable the Prometheus monitoring service";
     host = mkOpt str "prometheus.sbulav.ru" "Public Prometheus hostname";
     publishWeb = mkBoolOpt true "Publish a route on this host's Traefik";
@@ -24,7 +33,7 @@ in
       assertions = [
         {
           assertion = !(cfg.enable && cfg.remoteBackend != null);
-          message = "custom.containers.prometheus: remoteBackend points the route away from the Prometheus enabled on this host";
+          message = "custom.services.prometheus: remoteBackend points the route away from the Prometheus enabled on this host";
         }
       ];
     }

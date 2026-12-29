@@ -733,8 +733,8 @@ in
         message = "zanoza external monitoring needs at least one notification channel";
       }
       {
-        assertion = !cfg.email.enable || config.${namespace}.containers.msmtp.enable;
-        message = "zanoza external monitoring email fallback requires custom.containers.msmtp.enable";
+        assertion = !cfg.email.enable || config.${namespace}.services.msmtp.enable;
+        message = "zanoza external monitoring email fallback requires custom.services.msmtp.enable";
       }
     ];
 

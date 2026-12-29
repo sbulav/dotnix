@@ -8,12 +8,19 @@
 with lib;
 with lib.custom;
 let
-  cfg = config.${namespace}.containers.nfs;
+  cfg = config.${namespace}.services.nfs;
   anonUid = 65534; # nobody
   anonGid = 65534; # nogroup
 in
 {
-  options.${namespace}.containers.nfs = with lib.types; {
+  # Runs on the host, not in a container. The old names keep working.
+  imports = lib.custom.mkRenamedFromContainers namespace "nfs" [
+    "enable"
+    "filesystems"
+    "restrictedClients"
+  ];
+
+  options.${namespace}.services.nfs = with lib.types; {
     enable = mkBoolOpt false "Enable NFS server for exporting filesystems";
     filesystems =
       mkOpt (listOf str) [ ]

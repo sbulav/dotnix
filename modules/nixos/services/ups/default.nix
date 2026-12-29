@@ -8,7 +8,7 @@
 with lib;
 with lib.custom;
 let
-  cfg = config.${namespace}.containers.ups;
+  cfg = config.${namespace}.services.ups;
 
   # Local-only NUT credential shared by the upsd user and the upsmon monitor.
   # upsd listens on 127.0.0.1 only, so this password guards nothing remotely;
@@ -77,7 +77,16 @@ let
   '';
 in
 {
-  options.${namespace}.containers.ups = with types; {
+  # Runs on the host, not in a container. The old names keep working.
+  imports = lib.custom.mkRenamedFromContainers namespace "ups" [
+    "enable"
+    "driver"
+    "notifyEmail"
+    "port"
+    "runtimeLow"
+  ];
+
+  options.${namespace}.services.ups = with types; {
     enable = mkBoolOpt false "Enable UPS monitoring";
     driver = mkOpt str "huawei-ups2000" "Driver to use to connect to UPS";
     port = mkOpt str "/dev/ttyUSB0" "Port to connect";

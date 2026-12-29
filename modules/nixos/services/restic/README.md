@@ -171,7 +171,7 @@ sudo -E restic-tank_opencloud ls latest --tag job=opencloud | grep opencloud.yam
 Delivery is shared with beez's external monitoring
 (`lib.custom.notifications.mkDeliverScript`): Telegram first, through
 `telegram.proxyUrl` (api.telegram.org is blocked directly from zanoza, the
-sing-box SOCKS proxy is not), then email via `custom.containers.msmtp` to
+sing-box SOCKS proxy is not), then email via `custom.services.msmtp` to
 `email.recipient` when Telegram fails. A message is lost only when both fail,
 and then the notifying unit exits non-zero and shows up in
 `systemctl --failed`.
