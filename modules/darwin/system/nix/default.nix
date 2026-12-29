@@ -15,7 +15,7 @@ in
   };
 
   # nix-darwin already adds cache.nixos.org (substituter and key) and root to
-  # trusted-users, and flake-utils-plus adds extra-experimental-features =
+  # trusted-users, and flake/nix-inputs.nix adds extra-experimental-features =
   # nix-command flakes; repeating them here only duplicates them in nix.conf.
   config = mkIf cfg.enable {
     nix = {
@@ -39,11 +39,6 @@ in
       };
       # auto-optimise-store corrupts the store on macOS; nix-darwin asserts against it.
       optimise.automatic = true;
-
-      # flake-utils-plus registry setup, as on NixOS
-      generateRegistryFromInputs = true;
-      generateNixPathFromInputs = true;
-      linkInputs = true;
     };
 
     environment.systemPackages = with pkgs; [

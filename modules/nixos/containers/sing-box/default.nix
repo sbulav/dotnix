@@ -593,7 +593,7 @@ in
     # container if the exits differ.
     custom.security.sops.secrets = {
       "sing-box/subscription_url" = {
-        sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
+        sopsFile = lib.custom.getFile "${cfg.secret_file}";
         mode = "0400";
         # The timer, not the service: a switch that rotates the URL usually
         # also stop-starts the containers, and a refresh run inside the
@@ -609,7 +609,7 @@ in
       # of nix-cache-builder / zanoza-external-monitoring on beez). sops-nix
       # rejects a secret with both owner and uid set.
       "telegram-notifications-bot-token" = mkIf cfg.notify.telegram.enable {
-        sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
+        sopsFile = lib.custom.getFile "${cfg.secret_file}";
       };
     };
 

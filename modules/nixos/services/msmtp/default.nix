@@ -26,7 +26,7 @@ in
     custom.security.sops.secrets = {
       # Use shared email password (same Gmail account as grafana)
       "shared/email-password" = lib.custom.secrets.services.unifiedEmailPassword 1000 // {
-        sopsFile = lib.snowfall.fs.get-file "${cfg.secret_file}";
+        sopsFile = lib.custom.getFile "${cfg.secret_file}";
       };
     };
     programs.msmtp = {

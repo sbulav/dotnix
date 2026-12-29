@@ -60,12 +60,10 @@ in
   };
 
   imports = [
-    (import (lib.snowfall.fs.get-file "modules/nixos/containers/shared/shared-adguard-dns-rewrite.nix")
-      {
-        inherit (cfg) host;
-        rewrite_enabled = cfg.enable;
-      }
-    )
+    (import (lib.custom.getFile "modules/nixos/containers/shared/shared-adguard-dns-rewrite.nix") {
+      inherit (cfg) host;
+      rewrite_enabled = cfg.enable;
+    })
   ];
 
   config = mkIf cfg.enable {

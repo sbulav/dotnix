@@ -15,7 +15,7 @@ Set `custom.security.sops.enable = true` in the user profile. The shared
 module defaults to `secrets/<user>/default.yaml` and uses the user's Age key
 in `~/.config/sops/age/keys.txt`. Set `commonSecrets.enableCredentials` to
 install the `env_credentials` secret. Set `defaultSopsFile` to a path resolved
-with `lib.snowfall.fs.get-file` when the profile needs a different encrypted
+with `lib.custom.getFile` when the profile needs a different encrypted
 file. The [`mz` home profile](../../../../homes/x86_64-linux/sab@mz/default.nix)
 shows the common settings.
 
@@ -28,7 +28,7 @@ encrypted file. Here is the host pattern with the file used on `zanoza`.
 custom.security.sops = {
   enable = true;
   sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
-  defaultSopsFile = lib.snowfall.fs.get-file "secrets/zanoza/default.yaml";
+  defaultSopsFile = lib.custom.getFile "secrets/zanoza/default.yaml";
 };
 ```
 

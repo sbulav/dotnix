@@ -55,7 +55,7 @@
   custom.security.sops = {
     enable = true;
     sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
-    defaultSopsFile = lib.snowfall.fs.get-file "secrets/zanoza/default.yaml";
+    defaultSopsFile = lib.custom.getFile "secrets/zanoza/default.yaml";
   };
 
   users.users.sab.openssh.authorizedKeys.keys = [

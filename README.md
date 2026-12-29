@@ -2,23 +2,24 @@
 
 [![Nix](https://img.shields.io/badge/NIX-5277C3.svg?style=for-the-badge&logo=NixOS&logoColor=white)](https://builtwithnix.org/)
 [![NixOS](https://img.shields.io/badge/NIXOS-5277C3.svg?style=for-the-badge&logo=NixOS&logoColor=white)](https://nixos.org/)
-[![Snowfall](https://img.shields.io/static/v1?logoColor=d8dee9&label=Built%20With&labelColor=5e81ac&message=Snowfall&color=d8dee9&style=for-the-badge)](https://github.com/snowfallorg/lib)
 [![Check flake inputs](https://github.com/sbulav/dotnix/actions/workflows/cachix.yaml/badge.svg)](https://github.com/sbulav/dotnix/actions/workflows/cachix.yaml)
 
 ## Configuration
 
-This Snowfall Lib flake manages the NixOS hosts `mz`, `zanoza`, and
-`beez`, plus the Apple Silicon Mac `mba13`. NixOS desktops use Hyprland
-with Noctalia. Home Manager provides user configuration on both platforms.
+This flake manages the NixOS hosts `mz`, `zanoza`, and `beez`, plus the Apple
+Silicon Mac `mba13`. NixOS desktops use Hyprland with Noctalia. Home Manager
+provides user configuration on both platforms.
 
 Edit host configuration in `systems/` and user profiles in `homes/`. Reusable
 modules live in `modules/`, local packages in `packages/`, and flake checks in
-`checks/`. See [AGENTS.md](AGENTS.md) for how to trace a setting and validate
-a change.
+`checks/`. The loader in `flake/` finds all of these by path. See
+[AGENTS.md](AGENTS.md) for how to trace a setting and validate a change.
 
 [CI](.github/workflows/cachix.yaml) checks formatting, runs `statix` and
 `deadnix`, builds the flake checks, evaluates every system and home profile,
 and builds the three NixOS systems from the committed lock file.
+Pull requests also get a [parity report](scripts/parity/parity.py) of what they
+change in every host, home, and output.
 [A nightly workflow](.github/workflows/darwin.yaml) builds the Darwin system.
 
 ## Daily use

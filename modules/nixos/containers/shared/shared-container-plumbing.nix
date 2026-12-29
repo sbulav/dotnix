@@ -48,7 +48,7 @@ in
   config = mkIf cfg.enable (mkMerge [
     {
       custom.security.sops.secrets = lib.mapAttrs (
-        _name: template: template // { sopsFile = lib.snowfall.fs.get-file cfg.secret_file; }
+        _name: template: template // { sopsFile = lib.custom.getFile cfg.secret_file; }
       ) secrets;
 
       containers.${name} = {

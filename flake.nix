@@ -7,15 +7,6 @@
 
     unstable.url = "github:nixos/nixpkgs/nixos-unstable";
 
-    snowfall-lib = {
-      # Maintained Snowfall fork with current Nix compatibility fixes and
-      # correct namespace/Home Manager argument propagation.
-      url = "github:anntnzrb/snowfall-lib";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.darwin.follows = "darwin";
-      inputs.home-manager.follows = "home-manager";
-    };
-
     darwin = {
       url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -91,65 +82,8 @@
 
   outputs =
     inputs:
-    let
-      lib = inputs.snowfall-lib.mkLib {
-        inherit inputs;
-        src = ./.;
-
-        snowfall = {
-          meta = {
-            name = "dotfiles";
-            title = "dotfiles";
-          };
-
-          namespace = "custom";
-        };
-      };
-    in
-    lib.mkFlake {
+    import ./flake {
       inherit inputs;
-      # nixpkgs 26.11 throws on x86_64-darwin; flake-utils defaults include it.
-      supportedSystems = [
-        "x86_64-linux"
-        "aarch64-linux"
-        "aarch64-darwin"
-      ];
-      src = ./.;
-
-      channels-config = {
-        allowUnfree = true;
-        # allowBroken = true;
-      };
-
-      outputs-builder = channels: {
-        formatter = channels.nixpkgs.nixfmt-tree;
-      };
-
-      overlays = with inputs; [
-        # Expose unstable packages via pkgs.unstable
-        (final: _prev: {
-          unstable = import unstable {
-            system = final.stdenv.hostPlatform.system;
-            config.allowUnfree = true;
-          };
-        })
-      ];
-
-      homes.modules = with inputs; [
-        sops-nix.homeManagerModules.sops
-        ./modules/shared/security/sops
-      ];
-      systems = {
-        modules = {
-          darwin = with inputs; [
-            sops-nix.darwinModules.default
-          ];
-          nixos = with inputs; [
-            sops-nix.nixosModules.sops
-            nix-index-database.nixosModules.nix-index
-          ];
-        };
-      };
-      deploy = lib.mkDeploy { inherit (inputs) self; };
+      root = ./.;
     };
 }

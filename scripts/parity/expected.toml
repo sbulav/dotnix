@@ -1,0 +1,87 @@
+# Differences a pull request intends. CI reads this file only when the pull
+# request changes it, so replace the rules instead of adding to old ones.
+
+[[difference]]
+reason = "Modules are exported as plain paths, without Snowfall's wrapper"
+targets = ["outputs/darwinModules/*", "outputs/homeModules/*", "outputs/nixosModules/*"]
+lines = ['- function', '\+ path', '- (True|False)']
+
+[[difference]]
+reason = "The options that Snowfall and flake-utils-plus added are gone; the loader sets what they did"
+targets = [
+  "*/options/snowfallorg.*",
+  "host/*/options/nix.generateNixPathFromInputs",
+  "host/*/options/nix.generateRegistryFromInputs",
+  "host/*/options/nix.linkInputs",
+]
+lines = ['- present']
+
+[[difference]]
+reason = "Module arguments of Snowfall, flake-utils-plus and Home Manager's wrapper that no module here takes; `lib`, `pkgs` and `user` still arrive as ordinary module arguments"
+targets = [
+  "host/*/specialArgs/system/channel",
+  "host/*/specialArgs/system/nixpkgsModulesPath",
+  "host/*/specialArgs/system/unstableModulesPath",
+  "*/specialArgs/lib",
+  "*/specialArgs/*/lib",
+  "*/specialArgs/systems",
+  "*/specialArgs/*/systems",
+  "*/specialArgs/virtual",
+  "*/specialArgs/*/virtual",
+  "home/*/specialArgs/name",
+  "home/*/specialArgs/pkgs",
+  "home/*/specialArgs/user",
+]
+lines = ['- present']
+
+[[difference]]
+reason = "`self` is no longer a registry entry or an /etc/nix/inputs link, and snowfall-lib is no longer an input"
+targets = ["host/*", "deploy/*"]
+items = ["etc", "etc-nix-registry.json", "etc-registry.json", "activate-system-start", "darwin-system-*"]
+lines = [
+  '- env\.buildCommand: makeEtcEntry \S+ nix/inputs/(self|snowfall-lib) symlink .*',
+  '- env\.buildCommand: mkdir -p "\$\(dirname nix/inputs/(self|snowfall-lib)\)"',
+  '- env\.buildCommand: ln -s \S+ nix/inputs/(self|snowfall-lib)',
+  '- env\.buildCommand: ',
+  '- env\.(activationScript|__json): +\[nix/inputs/(self|snowfall-lib)\].*',
+  '- env\.__json: \{\\"exact\\":true,\\"from\\":\{\\"id\\":\\"(self|snowfall-lib)\\",.*',
+  '- env\.__json: \\"to\\":\{\\"lastModified\\":(<self-revision>|1790914147),.*',
+  '- env\.__json: \\"narHash\\":\\"sha256-097iSjoLjrmu7HzE7fbtlhF/7rpqDGYzybLjzcPu8PA=\\",.*',
+  '- env\.__json: \\"path\\":\\"/nix/store/75kbbh8q1x77w1w83dvxcyj14ab2p1f9-source\\",.*',
+  '- env\.__json: \\"rev\\":\\"df4f5738cb31baef3b74f98837b7c2c466c474ab\\",.*',
+  '- env\.__json: \\"type\\":\\"path\\"\}\},',
+  '- sources: (<self>|/nix/store/75kbbh8q1x77w1w83dvxcyj14ab2p1f9-source)',
+]
+
+[[difference]]
+reason = "Home Manager's option docs list programs.sketchybar.config.*, as upstream does; Snowfall's lib hid them"
+items = ["options.json"]
+lines = [
+  '\+ env\.options: .*"(programs\.sketchybar\.config\.|loc":\["programs","sketchybar","config",)"?(recursive|source|text)".*',
+  '\+ env\.options: ("description":"|or to).*`\.config/sketchybar(/sketchybarrc)?`.*',
+  # The two lines that cutting the text above leaves without the name.
+  '\+ env\.options: \.","example":\{"_type":"literalExpression","text":"true"\},',
+  '\+ env\.options: \\""\},',
+]
+
+[[difference]]
+reason = "lib.custom.getFile replaces lib.snowfall.fs.get-file"
+targets = ["outputs/lib/getFile"]
+lines = ['\+ present']
+
+[[difference]]
+reason = "The nix-expert agent no longer teaches Snowfall; its text was also indented as a code block"
+items = ["hm_opencodeagentsnixexpert.md"]
+lines = ['[+-] env\.__json: .*']
+
+[[difference]]
+reason = "Outputs nothing here uses: Snowfall's own and the override helpers it left on lib"
+targets = [
+  "outputs/lib/override",
+  "outputs/lib/overrideDerivation",
+  "outputs/names/pkgs",
+  "outputs/names/snowfall",
+  "outputs/names/src",
+  "outputs/names/templates",
+]
+lines = ['- present']

@@ -51,7 +51,7 @@ if stdenv.hostPlatform.isLinux then
     touch "$out"
   ''
 else
-  # Snowfall exposes checks on every system; this CLI needs Linux /proc,
+  # The loader exposes checks on every system; this CLI needs Linux /proc,
   # inotify and pidfds. The compositor behavior checks remain portable.
   runCommand "record-screen-test-linux-only" { } ''
     echo "Skipping Linux recording lifecycle checks on ${stdenv.hostPlatform.system}"

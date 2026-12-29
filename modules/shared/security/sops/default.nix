@@ -100,7 +100,7 @@ in
             if cfg.defaultSopsFile != null then
               cfg.defaultSopsFile
             else
-              lib.snowfall.fs.get-file "secrets/${userName}/default.yaml";
+              lib.custom.getFile "secrets/${userName}/default.yaml";
         }
         // optionalAttrs (cfg.sshKeyPaths != [ ] && !isHome) {
           age.sshKeyPaths = cfg.sshKeyPaths;
@@ -125,7 +125,7 @@ in
             if cfg.defaultSopsFile != null then
               cfg.defaultSopsFile
             else
-              lib.snowfall.fs.get-file "secrets/${userName}/default.yaml";
+              lib.custom.getFile "secrets/${userName}/default.yaml";
         }
       ) cfg.secrets;
     })

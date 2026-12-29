@@ -457,7 +457,7 @@ custom.services.nix-cache-builder = {
 custom.security.sops = {
   enable = true;
   sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
-  defaultSopsFile = lib.snowfall.fs.get-file "secrets/beez/default.yaml";
+  defaultSopsFile = lib.custom.getFile "secrets/beez/default.yaml";
 };
 ```
 
@@ -638,4 +638,3 @@ all put you back on your own.
 - [nix-serve-ng](https://github.com/aristanetworks/nix-serve-ng)
 - [NixOS binary caches](https://nixos.org/manual/nix/stable/package-management/binary-cache.html)
 - [SOPS-nix](https://github.com/Mic92/sops-nix)
-- [Snowfall Lib](https://snowfall.org/guides/lib/)
