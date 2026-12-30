@@ -42,7 +42,6 @@ let
       root
       lib
       namespace
-      discover
       modules
       ;
     inherit (packages) pkgsFor nixpkgsModule;

@@ -1,12 +1,9 @@
-# NixOS and Darwin hosts from systems/<system>/<host>, and Home Manager homes
-# from homes/<system>/<user>@<host>. Each home is built twice: inside its host
-# and standalone.
+# Each host has one Home Manager profile, built both embedded and standalone.
 {
   inputs,
   root,
   lib,
   namespace,
-  discover,
   modules,
   pkgsFor,
   nixpkgsModule,
@@ -19,33 +16,23 @@ let
     sops-nix
     ;
 
-  # { "<name>" = { name, system, path }; } from <dir>/<system>/<name>.
-  bySystem =
-    dir:
-    # A name used on two systems is an error instead of one replacing the other.
-    lib.foldl' lib.attrsets.unionOfDisjoint { } (
-      lib.mapAttrsToList (
-        system: _:
-        lib.mapAttrs (name: path: { inherit name system path; }) (discover.children (dir + "/${system}"))
-      ) (lib.filterAttrs (_: type: type == "directory") (builtins.readDir dir))
-    );
-
-  hosts = bySystem (root + "/systems");
-  homes = lib.mapAttrs (
-    name: home:
-    let
-      parts = lib.splitString "@" name;
-      hostSystem = hosts.${lib.last parts}.system;
-    in
+  hostsDir = root + "/hosts";
+  inventory = import hostsDir;
+  directories = builtins.attrNames (
+    lib.filterAttrs (_: type: type == "directory") (builtins.readDir hostsDir)
+  );
+  missing = lib.subtractLists directories (builtins.attrNames inventory);
+  unlisted = lib.subtractLists (builtins.attrNames inventory) directories;
+  hosts =
     assert lib.assertMsg (
-      home.system == hostSystem
-    ) "homes/${home.system}/${name}: its host is in systems/${hostSystem}";
-    home
-    // {
-      user = lib.head parts;
-      host = lib.last parts;
-    }
-  ) (bySystem (root + "/homes"));
+      missing == [ ]
+    ) "Missing host directories in hosts/: ${lib.concatStringsSep ", " missing}";
+    assert lib.assertMsg (
+      unlisted == [ ]
+    ) "Hosts missing from hosts/default.nix: ${lib.concatStringsSep ", " unlisted}";
+    lib.mapAttrs (name: host: host // { inherit name; }) inventory;
+
+  homes = lib.mapAttrs' (name: host: lib.nameValuePair "${host.user}@${name}" host) hosts;
 
   formatOf = system: if lib.hasSuffix "-darwin" system then "darwin" else "linux";
 
@@ -55,9 +42,9 @@ let
     (root + "/modules/shared/security/sops")
   ];
 
-  modulesOfHome = home: [
-    home.path
-    { _module.args = { inherit (home) user; }; }
+  modulesOfHome = host: [
+    (hostsDir + "/${host.name}/home.nix")
+    { _module.args = { inherit (host) user; }; }
   ];
 
   platforms = {
@@ -79,10 +66,10 @@ let
   };
 
   buildHost =
-    {
+    host@{
       name,
       system,
-      path,
+      user,
     }:
     let
       format = formatOf system;
@@ -104,10 +91,11 @@ let
         nixpkgsModule
         {
           networking.hostName = name;
+          custom.user.name = user;
           nixpkgs.hostPlatform = lib.mkDefault system;
           system.configurationRevision = lib.mkIf (self ? rev) self.rev;
         }
-        path
+        (hostsDir + "/${name}/system.nix")
       ]
       ++ platform.modules
       ++ [
@@ -118,9 +106,7 @@ let
             # Reversed, because list options such as home.packages merge in
             # module order and embedded homes have always listed them this way.
             sharedModules = lib.reverseList homeModules ++ sopsHomeModules;
-            users = lib.mapAttrs' (_: home: lib.nameValuePair home.user { imports = modulesOfHome home; }) (
-              lib.filterAttrs (_: home: home.host == name) homes
-            );
+            users.${user}.imports = modulesOfHome host;
           };
         }
         ./nix-inputs.nix
@@ -133,14 +119,14 @@ let
   darwinConfigurations = lib.mapAttrs (_: buildHost) (hostsOf "darwin");
 
   buildHome =
-    home:
+    host:
     let
-      osConfig = (nixosConfigurations // darwinConfigurations).${home.host}.config;
+      osConfig = (nixosConfigurations // darwinConfigurations).${host.name}.config;
     in
     home-manager.lib.homeManagerConfiguration {
       inherit lib;
-      pkgs = pkgsFor.${home.system};
-      modules = modulesOfHome home ++ homeModules ++ sopsHomeModules;
+      pkgs = pkgsFor.${host.system};
+      modules = modulesOfHome host ++ homeModules ++ sopsHomeModules;
       extraSpecialArgs = osConfig.home-manager.extraSpecialArgs // {
         inherit osConfig;
         systemConfig = osConfig;

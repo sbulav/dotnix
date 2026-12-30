@@ -171,7 +171,6 @@ in
   # the Codex runtime bundle) need a real /lib64 loader instead of the stub-ld.
   programs.nix-ld.enable = true;
 
-  # Suites managed by nix, see suites by home-manager in homes
   suites = {
     common.enable = true; # Enables the basics, like audio, networking, ssh, etc.
     desktop.enable = true;
