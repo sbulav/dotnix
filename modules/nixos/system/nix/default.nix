@@ -135,16 +135,15 @@ in
           stalled-download-timeout = 10;
           trusted-users = users;
           warn-dirty = false;
-          substituters =
-            # Add custom cache servers first (checked before public caches)
-            (optionals (cfg.cache-servers != [ ]) (map withPriority cfg.cache-servers)) ++ [
-              "https://dotnix.cachix.org?priority=10"
-              "https://cache.nixos.org?priority=20"
-              # "https://nix-community.cachix.org"
-              # "https://nixpkgs-unfree.cachix.org"
-              # "https://numtide.cachix.org"
-              # "https://wezterm.cachix.org"
-            ];
+          # Try beez (5) before nixpkgs (6), then the project caches.
+          substituters = (optionals (cfg.cache-servers != [ ]) (map withPriority cfg.cache-servers)) ++ [
+            "https://cache.nixos.org?priority=6"
+            "https://dotnix.cachix.org?priority=10"
+            # "https://nix-community.cachix.org"
+            # "https://nixpkgs-unfree.cachix.org"
+            # "https://numtide.cachix.org"
+            # "https://wezterm.cachix.org"
+          ];
 
           trusted-public-keys =
             # Add custom cache server keys

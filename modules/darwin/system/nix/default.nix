@@ -21,6 +21,8 @@ in
     nix = {
       settings = {
         builders-use-substitutes = true;
+        # Limit connection waits when beez is unreachable off the LAN.
+        connect-timeout = 5;
         substituters = [
           "http://beez.sbulav.ru:5000?priority=10" # local nix-cache-builder (serves shared FODs to darwin too)
           "https://dotnix.cachix.org?priority=10"
