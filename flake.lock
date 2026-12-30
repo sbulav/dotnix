@@ -156,11 +156,11 @@
     "herdr-remote": {
       "flake": false,
       "locked": {
-        "lastModified": 1798638428,
-        "narHash": "sha256-So8ThnDjyi1JRKn5/GyaoLXkrhtQbK+ZAFq35QWPwrI=",
+        "lastModified": 1798645475,
+        "narHash": "sha256-VZgYKx+a1T8PAXc9Pm8wgdl6Q/iQpLUMiGal4msM+mE=",
         "owner": "sbulav",
         "repo": "herdr-relay",
-        "rev": "f24d3f24fa4c83a2cbf4e2466630b13d5aea91b9",
+        "rev": "96ab20dcb4e9ab41e21580f577932218fce3dcef",
         "type": "github"
       },
       "original": {
