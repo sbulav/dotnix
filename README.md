@@ -11,8 +11,9 @@ Silicon Mac `mba13`. NixOS desktops use Hyprland with Noctalia. Home Manager
 provides user configuration on both platforms.
 
 Edit `hosts/<host>/system.nix` for system settings and `hosts/<host>/home.nix`
-for user settings. [The host inventory](hosts/default.nix) lists each machine's
-platform and Home Manager user. The loader in `flake/` discovers reusable
+for user settings. [The host inventory](hosts/default.nix) sets each machine's
+platform and primary user for both the system and Home Manager.
+The loader in `flake/` discovers reusable
 modules in `modules/`, local packages in `packages/`, and checks in `checks/`. See
 [AGENTS.md](AGENTS.md) for how to trace a setting and validate a change.
 

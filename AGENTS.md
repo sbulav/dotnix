@@ -6,7 +6,7 @@ Plain Nix flake with namespace `custom`, wired by the loader in `flake/`.
 
 1. For a host change, read `hosts/<host>/system.nix` or `hosts/<host>/home.nix`
    and follow the suite or option it sets. `hosts/default.nix` lists each host's
-   platform and Home Manager user.
+   platform and primary user for both the system and Home Manager.
 2. Find the option in the relevant `modules/nixos/`, `modules/darwin/`, or
    `modules/home/` subtree. Use `rg -l` to narrow the file list, then
    `rg -n -C 3` for the relevant definitions and callers. Read the owning

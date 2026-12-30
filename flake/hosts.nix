@@ -18,10 +18,18 @@ let
 
   hostsDir = root + "/hosts";
   inventory = import hostsDir;
-  directories = lib.filterAttrs (_: type: type == "directory") (builtins.readDir hostsDir);
+  directories = builtins.attrNames (
+    lib.filterAttrs (_: type: type == "directory") (builtins.readDir hostsDir)
+  );
+  missing = lib.subtractLists directories (builtins.attrNames inventory);
+  unlisted = lib.subtractLists (builtins.attrNames inventory) directories;
   hosts =
-    assert lib.assertMsg (builtins.attrNames inventory == builtins.attrNames directories)
-      "hosts/default.nix lists ${lib.concatStringsSep ", " (builtins.attrNames inventory)}, but hosts/ contains ${lib.concatStringsSep ", " (builtins.attrNames directories)}";
+    assert lib.assertMsg (
+      missing == [ ]
+    ) "Missing host directories in hosts/: ${lib.concatStringsSep ", " missing}";
+    assert lib.assertMsg (
+      unlisted == [ ]
+    ) "Hosts missing from hosts/default.nix: ${lib.concatStringsSep ", " unlisted}";
     lib.mapAttrs (name: host: host // { inherit name; }) inventory;
 
   homes = lib.mapAttrs' (name: host: lib.nameValuePair "${host.user}@${name}" host) hosts;
@@ -83,6 +91,7 @@ let
         nixpkgsModule
         {
           networking.hostName = name;
+          custom.user.name = user;
           nixpkgs.hostPlatform = lib.mkDefault system;
           system.configurationRevision = lib.mkIf (self ? rev) self.rev;
         }
