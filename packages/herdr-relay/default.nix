@@ -10,7 +10,7 @@
   openssh,
 }:
 let
-  version = "0.9.11";
+  version = "0.9.13";
 
   pythonEnv = python3.withPackages (ps: [ ps.websockets ]);
 in
